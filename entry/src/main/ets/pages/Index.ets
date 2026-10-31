@@ -1,6 +1,7 @@
 //容器页面：按钮切换两个子页面
 import { CalculatorView } from '../view/CalculatorView';
 import { PixelConvertView } from '../view/PixelConvertView';
+import { ProvinceCityView } from './ProvinceCity';
 
 @Entry
 @Component
@@ -21,25 +22,28 @@ struct Index {
         : $r('sys.color.ohos_id_color_text_primary'))
       .onClick(() => {
         this.currentPage = index;
-      })
+      });
   }
 
   build() {
     Column({ space: 20 }) {
       Row({ space: 12 }) {
-        this.TabButton('计算器', 0)
-        this.TabButton('像素转换', 1)
-      }.width('100%')
+        this.TabButton('计算器', 0);
+        this.TabButton('像素转换', 1);
+        this.TabButton('省市联动', 2);
+      }.width('100%');
 
       //条件渲染：同一时刻只挂载一个页面
       if (this.currentPage === 0) {
-        CalculatorView()
+        CalculatorView();
+      } else if (this.currentPage === 1) {
+        PixelConvertView();
       } else {
-        PixelConvertView()
+        ProvinceCityView();
       }
     }
     .width('100%')
     .height('100%')
-    .padding(20)
+    .padding(20);
   }
 }
