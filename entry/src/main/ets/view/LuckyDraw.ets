@@ -24,7 +24,7 @@ export struct LuckyDraw {
 
     const randomIndex = Math.floor(Math.random() * this.prizes.length);
     const spinAngle = 360 * 5 + randomIndex * 90;
-    animateTo({ duration: 2000, curve: Curve.EaseOut }, () => {
+    this.getUIContext().animateTo({ duration: 2000, curve: Curve.EaseOut }, () => {
       this.rotation = spinAngle;
     });
     setTimeout(() => {
