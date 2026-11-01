@@ -1,4 +1,4 @@
-/node_modules
+Q/node_modules
 /oh_modules
 /local.properties
 /.idea
@@ -9,4 +9,3 @@
 /.clang-format
 /.clang-tidy
 **/.test
-/.appanalyzer.codegenie
