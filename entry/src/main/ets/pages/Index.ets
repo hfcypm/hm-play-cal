@@ -4,6 +4,7 @@ import { PixelConvertView } from '../view/PixelConvertView';
 import { ProvinceCityView } from '../view/ProvinceCityView';
 import { LuckyDraw } from '../view/LuckyDraw';
 import { TodoListView } from '../view/TodoListView';
+import { GoalManagerView } from '../view/GoalManagerView';
 
 @Entry
 @Component
@@ -11,7 +12,7 @@ struct Index {
   //当前选中的页签下标，驱动自定义页签高亮
   @State currentIndex: number = 0;
   //tabs列表
-  private tabs: string[] = ['计算器', '像素转换', '省市联动', '幸运抽奖', '待做列表'];
+  private tabs: string[] = ['计算器', '像素转换', '省市联动', '幸运抽奖', '待做列表','目标管理'];
 
   //自定义页签样式：文字 + 底部指示条
   @Builder
@@ -49,8 +50,10 @@ struct Index {
         ProvinceCityView();
       } else if (index === 3) {
         LuckyDraw();
-      } else {
+      } else if (index === 4) {
         TodoListView();
+      } else {
+        GoalManagerView();
       }
     }
     .width('100%')
@@ -75,14 +78,14 @@ struct Index {
         this.currentIndex = index;
       })
       .width('100%')
-      .height('100%')
+      .height('100%');
 
       //页签栏正下方的通栏分割线
       Divider()
         .strokeWidth(0.5)
         .color($r('sys.color.ohos_id_color_component_normal'))
         .width('100%')
-        .margin({ top: 48 })
+        .margin({ top: 48 });
     }
     .width('100%')
     .height('100%');
