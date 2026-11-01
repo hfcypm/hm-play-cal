@@ -9,3 +9,4 @@ Q/node_modules
 /.clang-format
 /.clang-tidy
 **/.test
+.codegenie
