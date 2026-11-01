@@ -2,6 +2,7 @@
 import { CalculatorView } from '../view/CalculatorView';
 import { PixelConvertView } from '../view/PixelConvertView';
 import { ProvinceCityView } from './ProvinceCity';
+import { LuckyDraw } from './LuckyDraw';
 
 @Entry
 @Component
@@ -31,6 +32,7 @@ struct Index {
         this.TabButton('计算器', 0);
         this.TabButton('像素转换', 1);
         this.TabButton('省市联动', 2);
+        this.TabButton('幸运抽奖', 3);
       }.width('100%');
 
       //条件渲染：同一时刻只挂载一个页面
@@ -38,8 +40,10 @@ struct Index {
         CalculatorView();
       } else if (this.currentPage === 1) {
         PixelConvertView();
-      } else {
+      } else if (this.currentPage === 2) {
         ProvinceCityView();
+      } else {
+        LuckyDraw();
       }
     }
     .width('100%')
