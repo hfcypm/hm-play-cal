@@ -1,8 +1,8 @@
 //容器页面：按钮切换两个子页面
 import { CalculatorView } from '../view/CalculatorView';
 import { PixelConvertView } from '../view/PixelConvertView';
-import { ProvinceCityView } from './ProvinceCity';
-import { LuckyDraw } from './LuckyDraw';
+import { ProvinceCityView } from '../view/ProvinceCityView';
+import { LuckyDraw } from '../view/LuckyDraw';
 
 @Entry
 @Component
