@@ -5,6 +5,7 @@ import { ProvinceCityView } from '../view/ProvinceCityView';
 import { LuckyDraw } from '../view/LuckyDraw';
 import { TodoListView } from '../view/TodoListView';
 import { GoalManagerView } from '../view/GoalManagerView';
+import { SwiperView } from '../view/SwiperView';
 
 @Entry
 @Component
@@ -12,7 +13,7 @@ struct Index {
   //当前选中的页签下标，驱动自定义页签高亮
   @State currentIndex: number = 0;
   //tabs列表
-  private tabs: string[] = ['计算器', '像素转换', '省市联动', '幸运抽奖', '待做列表','目标管理'];
+  private tabs: string[] = ['计算器', '像素转换', '省市联动', '幸运抽奖', '待做列表', '目标管理', '轮播图'];
 
   //自定义页签样式：文字 + 底部指示条
   @Builder
@@ -52,8 +53,10 @@ struct Index {
         LuckyDraw();
       } else if (index === 4) {
         TodoListView();
-      } else {
+      } else if (index === 5) {
         GoalManagerView();
+      } else {
+        SwiperView();
       }
     }
     .width('100%')
