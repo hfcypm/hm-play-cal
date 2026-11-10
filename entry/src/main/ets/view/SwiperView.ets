@@ -16,9 +16,10 @@ export struct SwiperView {
     Column() {
       Stack() {
         Swiper(this.swiperController) {
-          ForEach(this.swiperData, (item: Resource) => this.buildItem(item));
+          ForEach(this.swiperData, (item: Resource, index: number) => this.buildItem(item, index));
         }
         .autoPlay(true)
+        .loop(true)
         .onChange((index: number) => {
           this.currentIndex = index;
           console.log('当前索引：：' + this.currentIndex);
@@ -30,16 +31,13 @@ export struct SwiperView {
             .width(30)
             .height(30)
             .margin({ left: 10 })
-            .onClick(() => this.swiperController.showPrevious())
-            .visibility(this.currentIndex > 0 ? Visibility.Visible : Visibility.Hidden);
+            .onClick(() => this.swiperController.showPrevious());
           Blank().layoutWeight(1);
           Image($r('app.media.arrow_right'))
             .width(30)
             .height(30)
             .margin({ right: 10 })
-            .onClick(() => this.swiperController.showNext())
-            .visibility(this.currentIndex === this.swiperData.length - 1 ? Visibility.Hidden : Visibility.Visible)
-          ;
+            .onClick(() => this.swiperController.showNext());
         };
       };
 
@@ -68,7 +66,11 @@ export struct SwiperView {
   }
 
   @Builder
-  buildItem(item: Resource) {
-    Image(item).width('100%');
+  buildItem(item: Resource, index: number) {
+    Image(item).width('100%').onClick(() => this.showMsg(index));
+  }
+
+  showMsg(index: number): void {
+    this.getUIContext().getPromptAction().showToast({ message: '当前页：' + (index + 1) });
   }
 }
