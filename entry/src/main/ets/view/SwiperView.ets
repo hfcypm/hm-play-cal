@@ -3,6 +3,7 @@
 export struct SwiperView {
   @State swiperData: Resource[] = [];
   @State currentIndex: number = 0;
+  private swiperController: SwiperController = new SwiperController();
 
   aboutToAppear(): void {
     this.swiperData.push($r('app.media.banner_1'));
@@ -13,15 +14,36 @@ export struct SwiperView {
 
   build() {
     Column() {
-      Swiper() {
-        ForEach(this.swiperData, (item: Resource) => this.buildItem(item));
-      }
-      .autoPlay(true)
-      .onChange((index: number) => {
-        this.currentIndex = index;
-      })
-      .indicator(false); //无dot
+      Stack() {
+        Swiper(this.swiperController) {
+          ForEach(this.swiperData, (item: Resource) => this.buildItem(item));
+        }
+        .autoPlay(true)
+        .onChange((index: number) => {
+          this.currentIndex = index;
+          console.log('当前索引：：' + this.currentIndex);
+        })
+        .loop(false)
+        .indicator(false); //无dot
+        Row() {
+          Image($r('app.media.arrow_left'))
+            .width(30)
+            .height(30)
+            .margin({ left: 10 })
+            .onClick(() => this.swiperController.showPrevious())
+            .visibility(this.currentIndex > 0 ? Visibility.Visible : Visibility.Hidden);
+          Blank().layoutWeight(1);
+          Image($r('app.media.arrow_right'))
+            .width(30)
+            .height(30)
+            .margin({ right: 10 })
+            .onClick(() => this.swiperController.showNext())
+            .visibility(this.currentIndex === this.swiperData.length - 1 ? Visibility.Hidden : Visibility.Visible)
+          ;
+        };
+      };
 
+      //指示器
       Row({ space: 10 }) {
         ForEach(this.swiperData, (item: Resource, index: number) => {
           Row()
@@ -31,6 +53,14 @@ export struct SwiperView {
             .backgroundColor(this.currentIndex === index ? Color.Red : Color.Gray);
         });
       }.margin({ top: 15 });
+
+      //标签位置页码
+      Row() {
+        Blank().layoutWeight(1);
+        Text((this.currentIndex + 1) + '/' + this.swiperData.length)
+          .fontColor(Color.Gray)
+          .margin({ right: 10 });
+      };
     }
     .width('100%')
     .height('100%')
