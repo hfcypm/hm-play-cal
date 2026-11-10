@@ -10,3 +10,4 @@ Q/node_modules
 /.clang-tidy
 **/.test
 .codegenie
+/.cache
