@@ -6,6 +6,17 @@ export struct NavPathStackContainerPage {
   @State list: string[] = ['apple', 'tsla'];
   @State isLoggedIn: boolean = false;
 
+  @Builder
+  NavigationTitle() {
+    Row() {
+      Text('自选股').fontSize(30);
+    }
+    .backgroundColor(Color.Gray)
+    .width('100%')
+    .height(50)
+    .justifyContent(FlexAlign.Center);
+  }
+
   aboutToAppear(): void {
     hilog.info(123, 'wendell', '%s');
     //练习3：路由拦截器，未登录时禁止进入详情页
@@ -81,9 +92,11 @@ export struct NavPathStackContainerPage {
           }, (s: string) => s);
         };
       }
-      .padding(16);
+      .alignItems(HorizontalAlign.Center)
+      .width('100%')
+      .height('100%');
     }
-    .title('自选股')
+    .title(this.NavigationTitle())
     .mode(NavigationMode.Stack);
   }
 }

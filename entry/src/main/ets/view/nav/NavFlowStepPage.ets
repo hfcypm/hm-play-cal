@@ -11,6 +11,20 @@ export struct NavFlowStepPage {
   //popToName 回传结果的落点：闭包 this 是流程首页实例
   @State backResult: string = '';
 
+  //标题
+  @Builder
+  NavigationTitle() {
+    Row() {
+      Text(`流程步骤${this.step}`)
+        .fontSize(30)
+        .fontWeight(FontWeight.Medium);
+    }
+    .width('100%')
+    .height(50)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center);
+  }
+
   build() {
     NavDestination() {
       Column({ space: 12 }) {
@@ -55,7 +69,8 @@ export struct NavFlowStepPage {
       }
       .padding(16);
     }
-    .title(`流程步骤${this.step}`)
+    .title(this.NavigationTitle)
+    .hideBackButton(true)
     .onShown(() => {
       console.log('onShown:step>>', this.step);
     })
