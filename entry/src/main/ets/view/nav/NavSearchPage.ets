@@ -1,3 +1,9 @@
+// 系统路由表入口：buildMethod 对应的导出 @Builder
+@Builder
+export function NavSearchPageBuilder() {
+  NavSearchPage();
+}
+
 @Component
 export struct NavSearchPage {
   navPathStack: NavPathStack = new NavPathStack();

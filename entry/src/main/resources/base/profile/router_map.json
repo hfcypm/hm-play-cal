@@ -1,0 +1,14 @@
+{
+  "routerMap": [
+    {
+      "name": "Detail",
+      "buildFunction": "NavDetailPageBuilder",
+      "pageSourceFile": "src/main/ets/view/nav/NavDetailPage.ets"
+    },
+    {
+      "name": "Search",
+      "buildFunction": "NavSearchPageBuilder",
+      "pageSourceFile": "src/main/ets/view/nav/NavSearchPage.ets"
+    }
+  ]
+}
