@@ -1,35 +1,71 @@
-import { NavDetailPage } from "./NavDetailPage";
-import { NavSearchPage } from "./NavSearchPage";
+import hilog from "@ohos.hilog";
 
 @Component
 export struct NavPathStackContainerPage {
   private patchStack: NavPathStack = new NavPathStack();
   @State list: string[] = ['apple', 'tsla'];
+  @State isLoggedIn: boolean = false;
 
-  @Builder
-  PageMap(name: string, param: Object) {
-    if (name === 'Detail') {
-      NavDetailPage();
-    } else if (name === 'Search') {
-      NavSearchPage();
-    }
+  aboutToAppear(): void {
+    hilog.info(123, 'wendell', '%s');
+    //练习3：路由拦截器，未登录时禁止进入详情页
+    this.patchStack.setInterception({
+      willShow: (from: NavDestinationContext | NavBar, to: NavDestinationContext | NavBar,
+        operation: NavigationOperation, isAnimated: boolean): void => {
+        if (operation === NavigationOperation.PUSH && to !== 'navBar'
+          && to.pathInfo.name === 'Detail' && !this.isLoggedIn) {
+          this.getUIContext().getPromptAction().showToast({ message: '请先登录' });
+          this.patchStack.pop();
+        }
+      }
+    });
   }
 
   build() {
+    //PageMap 已删除：Detail/Search/Login/Flow* 全部由 router_map.json 系统路由表解析
     Navigation(this.patchStack) {
       Column({ space: 12 }) {
-        //添加股
+        //练习3：登录状态展示与登录/退出
+        Text(this.isLoggedIn ? '已登录' : '未登录');
+        Button(this.isLoggedIn ? '退出登录' : '去登录').onClick(() => {
+          if (this.isLoggedIn) {
+            this.isLoggedIn = false;
+          } else {
+            this.patchStack.pushPathByName('Login', '', (popInfo: PopInfo) => {
+              const result: string = (popInfo.result as string) ?? '';
+              if (result === 'ok') {
+                this.isLoggedIn = true;
+                this.getUIContext().getPromptAction().showToast({ message: '登录成功' });
+              }
+            });
+          }
+        });
+
+        //添加股票
         Button('添加股票').onClick(() => {
-          // 跳转进入搜索页面
           this.patchStack.pushPathByName('Search', '', (popInfo: PopInfo) => {
-            //下一个页面的回调函数 如果数据源中没有此参数 刚加入该列表进行渲染
-            const picked = popInfo.result as string;
+            //练习2：onPop 只在带 result 的 pop 时触发
+            //（系统返回键/无参 pop 不触发回调，自然不会误加数据）
+            const picked: string = (popInfo.result as string) ?? '';
+            if (picked.length === 0) {
+              this.getUIContext().getPromptAction().showToast({ message: '已取消' });
+              return;
+            }
             this.getUIContext().getPromptAction().showToast({ message: picked });
-            if (picked && this.list.indexOf(picked) < 0) {
+            if (this.list.indexOf(picked) < 0) {
               this.list.push(picked);
             }
           });
         });
+
+        //练习4：三级流程入口
+        Button('三级流程演示').onClick(() => {
+          this.patchStack.pushPathByName('FlowHome', 1, (pop: PopInfo) => {
+            const result = pop.result as string ?? "";
+            console.log('result:' + result);
+          });
+        });
+
         //列表
         List() {
           ForEach(this.list, (s: string) => {
@@ -48,7 +84,6 @@ export struct NavPathStackContainerPage {
       .padding(16);
     }
     .title('自选股')
-    .mode(NavigationMode.Stack)
-    .navDestination(this.PageMap);
+    .mode(NavigationMode.Stack);
   }
 }

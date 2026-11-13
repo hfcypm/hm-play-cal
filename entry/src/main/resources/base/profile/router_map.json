@@ -9,6 +9,26 @@
       "name": "Search",
       "buildFunction": "NavSearchPageBuilder",
       "pageSourceFile": "src/main/ets/view/nav/NavSearchPage.ets"
+    },
+    {
+      "name": "Login",
+      "buildFunction": "NavLoginPageBuilder",
+      "pageSourceFile": "src/main/ets/view/nav/NavLoginPage.ets"
+    },
+    {
+      "name": "FlowHome",
+      "buildFunction": "NavFlowStepPageBuilder",
+      "pageSourceFile": "src/main/ets/view/nav/NavFlowStepPage.ets"
+    },
+    {
+      "name": "FlowStep2",
+      "buildFunction": "NavFlowStepPageBuilder",
+      "pageSourceFile": "src/main/ets/view/nav/NavFlowStepPage.ets"
+    },
+    {
+      "name": "FlowStep3",
+      "buildFunction": "NavFlowStepPageBuilder",
+      "pageSourceFile": "src/main/ets/view/nav/NavFlowStepPage.ets"
     }
   ]
 }
