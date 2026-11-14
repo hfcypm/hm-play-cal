@@ -1,3 +1,5 @@
+import { setStatusBar } from '../../common/StatusBarUtil';
+
 // 系统路由表入口：buildMethod 对应的导出 @Builder
 @Builder
 export function NavSearchPageBuilder() {
@@ -37,6 +39,14 @@ export struct NavSearchPage {
     .hideBackButton(true)
     .onReady((ctx: NavDestinationContext) => {
       this.navPathStack = ctx.pathStack;
+    })
+    //本页展示时：状态栏换成蓝底白字（自定义示例）
+    .onShown(() => {
+      setStatusBar(getContext(this), '#2577F8', '#FFFFFF');
+    })
+    //离开本页时：恢复主页的白底黑字
+    .onHidden(() => {
+      setStatusBar(getContext(this), '#FFFFFF', '#000000');
     });
   }
 }
