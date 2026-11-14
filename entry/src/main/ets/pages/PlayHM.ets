@@ -1,5 +1,6 @@
 import { Article } from '../play/Article';
 import { Mine } from '../play/Mine';
+import { NetTest } from '../play/NetTest';
 import { Official } from '../play/Official';
 import { Project } from '../play/Project';
 import { System } from '../play/System';
@@ -20,6 +21,7 @@ struct PlayHM {
     new TabItem('公众号', $r('sys.media.ohos_ic_public_express')),
     new TabItem('体系', $r('sys.media.ohos_ic_public_flight')),
     new TabItem('我', $r('sys.media.ohos_ic_public_phone')),
+    new TabItem('网络', $r('sys.media.ohos_ic_public_web')),
   ];
 
   aboutToAppear(): void {
@@ -73,8 +75,10 @@ struct PlayHM {
       Official();
     } else if (index === 3) {
       System();
-    } else {
+    } else if (index === 4) {
       Mine();
+    } else {
+      NetTest();
     }
   }
 
