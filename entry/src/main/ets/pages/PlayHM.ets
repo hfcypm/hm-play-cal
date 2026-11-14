@@ -24,7 +24,7 @@ struct PlayHM {
 
   aboutToAppear(): void {
     //主页基准样式：状态栏白底 + 深色内容（时间/电量图标）
-    setStatusBar(getContext(this), '#FFFFFF', '#000000');
+    setStatusBar(this.getUIContext(), '#FFFFFF', '#000000');
   }
 
   build() {
