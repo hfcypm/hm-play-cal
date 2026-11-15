@@ -1,6 +1,5 @@
-import { Article } from '../play/Article';
+import { HomePage } from '../play/HomePage';
 import { Mine } from '../play/Mine';
-import { NetTest } from '../play/NetTest';
 import { Official } from '../play/Official';
 import { Project } from '../play/Project';
 import { System } from '../play/System';
@@ -21,7 +20,6 @@ struct PlayHM {
     new TabItem('公众号', $r('sys.media.ohos_ic_public_express')),
     new TabItem('体系', $r('sys.media.ohos_ic_public_flight')),
     new TabItem('我', $r('sys.media.ohos_ic_public_phone')),
-    new TabItem('网络', $r('sys.media.ohos_ic_public_web')),
   ];
 
   aboutToAppear(): void {
@@ -30,32 +28,36 @@ struct PlayHM {
   }
 
   build() {
-    //app 主页架构：Navigation 根容器（承载二级页跳转）+ Tabs（底部页签切换）
+    //app 主页架构：Navigation 根容器 + Stack（内容层 + 悬浮毛玻璃底栏）
     Navigation(this.navPathStack) {
-      Tabs({ barPosition: BarPosition.End, index: this.selectIndex }) {
-        //数据驱动生成 TabContent：结构与 .tabBar 只写一次
-        ForEach(this.tabs, (item: TabItem, index: number) => {
-          TabContent() {
-            this.TabPageBuild(index);
-          }
-          .tabBar(this.TabBarBuild(index));
-        }, (item: TabItem, index: number) => `${item.title}_${index}`);
+      Stack({ alignContent: Alignment.Bottom }) {
+        //内容层：Tabs 满幅，内置 bar 隐藏（barHeight 0），内容从悬浮底栏下方穿过被虚化
+        Tabs({ barPosition: BarPosition.End, index: this.selectIndex }) {
+          ForEach(this.tabs, (item: TabItem, index: number) => {
+            TabContent() {
+              this.TabPageBuild(index);
+            };
+          }, (item: TabItem, index: number) => `${item.title}_${index}`);
+        }
+        .height('100%')
+        //内置 bar 彻底移除（高度归零），TabContent 满幅，内容从悬浮底栏下方穿过被虚化
+        .barHeight(0)
+        .animationDuration(300)
+        //滑动切换：动画起点用弹簧曲线包住 selectIndex 更新，图标缩放带回弹
+        .onAnimationStart((index: number, targetIndex: number, extraInfo: TabsAnimationEvent) => {
+          this.getUIContext().animateTo({ curve: curves.springMotion(0.3, 0.6) }, () => {
+            this.selectIndex = targetIndex;
+          });
+        })
+        .onChange((index: number) => {
+          this.selectIndex = index;
+        });
+
+        //悬浮胶囊底栏：圆角磨玻璃、整体悬浮于页面底部（不贴边），内容从栏下穿过被虚化
+        this.BottomBarBuild();
       }
       .height('100%')
-      .barHeight(56)
-      //页签切换动画时长（默认 300ms）
-      .animationDuration(300)
-      //切换动画开始的瞬间更新高亮：弹簧曲线驱动图标缩放/变色，带回弹感
-      //springMotion(响应速度, 阻尼比)：阻尼 < 1 会过冲回弹
-      .onAnimationStart((index: number, targetIndex: number, extraInfo: TabsAnimationEvent) => {
-        this.getUIContext().animateTo({ curve: curves.springMotion(0.3, 0.6) }, () => {
-          this.selectIndex = targetIndex;
-        });
-      })
-      //兜底：animationDuration 为 0 时 onAnimationStart 不触发，仅走 onChange
-      .onChange((index: number) => {
-        this.selectIndex = index;
-      });
+      .width('100%');
     }
     .height('100%')
     .width('100%')
@@ -68,37 +70,66 @@ struct PlayHM {
   @Builder
   TabPageBuild(index: number) {
     if (index === 0) {
-      Article();
+      HomePage();
     } else if (index === 1) {
       Project();
     } else if (index === 2) {
       Official();
     } else if (index === 3) {
       System();
-    } else if (index === 4) {
-      Mine();
     } else {
-      NetTest();
+      Mine();
     }
   }
 
-  //自定义页签：图标 + 文字，选中态由 selectIndex 驱动
+  //iOS 风悬浮胶囊底栏：圆角磨玻璃 + 选择滑块弹簧滑动动画
   @Builder
-  TabBarBuild(index: number) {
-    Column({ space: 4 }) {
-      Image(this.tabs[index].icon)
-        .width(22)
-        .height(22)
-        .fillColor(this.selectIndex === index ? Color.Red : Color.Gray)
-        //选中放大 1.2 倍：配合 onAnimationStart 里的弹簧动画产生回弹效果
-        .scale(this.selectIndex === index ? { x: 1.2, y: 1.2 } : { x: 1, y: 1 });
-      Text(this.tabs[index].title)
-        .fontSize(12)
-        .fontColor(this.selectIndex === index ? Color.Red : Color.Gray);
+  BottomBarBuild() {
+    Stack({ alignContent: Alignment.Start }) {
+      //选择滑块：亮玻璃胶囊叠在底层，translate 随 selectIndex 弹簧滑到选中项下
+      //（selectIndex 的更新都包在 animateTo(springMotion) 里，滑块自然继承弹簧曲线）
+      Column()
+        .width(48)
+        .height(48)
+        .borderRadius(24)
+        .backgroundColor('rgba(255,255,255,0.92)')
+        .shadow({ radius: 8, color: 'rgba(50,65,90,0.12)', offsetY: 2 })
+        .translate({ x: this.selectIndex * 48 });
+      //图标+文字层：选中项变红 + 图标轻放大
+      Row() {
+        ForEach(this.tabs, (item: TabItem, index: number) => {
+          Column({ space: 2 }) {
+            Image(item.icon)
+              .width(20)
+              .height(20)
+              .fillColor(this.selectIndex === index ? Color.Red : Color.Gray)
+              .scale(this.selectIndex === index ? { x: 1.1, y: 1.1 } : { x: 1, y: 1 });
+            Text(item.title)
+              .fontSize(10)
+              .fontColor(this.selectIndex === index ? Color.Red : Color.Gray);
+          }
+          .width(48)
+          .height(48)
+          .justifyContent(FlexAlign.Center)
+          .onClick(() => {
+            this.getUIContext().animateTo({ curve: curves.springMotion(0.4, 0.7) }, () => {
+              this.selectIndex = index;
+            });
+          });
+        }, (item: TabItem, index: number) => `${item.title}_${index}`);
+      };
     }
-    .width('100%')
-    .height('100%')
-    .justifyContent(FlexAlign.Center);
+    .height(60)
+    .padding(6)
+    .borderRadius(30)
+    //胶囊磨玻璃：提高壳体不透明度（0.78）让磨砂层主导，避免页面底色透进来重叠；
+    //内容从栏下穿过仍被 COMPONENT_REGULAR 模糊虚化，只剩朦胧轮廓
+    .backgroundColor('rgba(255,255,255,0.78)')
+    .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR)
+    .border({ width: 0.5, color: 'rgba(255,255,255,0.70)' })
+    .shadow({ radius: 20, color: 'rgba(50,65,90,0.15)', offsetY: -4 })
+    //整体悬浮：距左右 16、距底 12，不贴边；内容从栏体下方穿过被虚化
+    .margin({ left: 16, right: 16, bottom: 12 });
   }
 }
 
