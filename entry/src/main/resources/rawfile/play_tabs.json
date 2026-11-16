@@ -1,0 +1,9 @@
+{
+  "tabs": [
+    { "title": "博文", "icon": "tab_article", "page": "home" },
+    { "title": "项目", "icon": "tab_project", "page": "project" },
+    { "title": "公众号", "icon": "tab_account", "page": "official" },
+    { "title": "体系", "icon": "tab_system", "page": "system" },
+    { "title": "我", "icon": "tab_mine", "page": "mine" }
+  ]
+}

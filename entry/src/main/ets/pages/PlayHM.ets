@@ -4,7 +4,9 @@ import { Official } from '../play/Official';
 import { Project } from '../play/Project';
 import { System } from '../play/System';
 import { curves } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 import { setStatusBar } from '../common/StatusBarUtil';
+import { TabItem, loadPlayTabs } from '../common/PlayTabConfig';
 
 @Entry
 @Component
@@ -17,18 +19,19 @@ struct PlayHM {
   @State pillIndex: number = 0;
   //底栏实测宽度：首次布局经 onAreaChange 回填，驱动滑块槽位宽随屏自适应
   @State barWidth: number = 0;
-  //页签数据：新增页签只需在这里加一行 + TabPageBuild 里加一个分支；图标为单色 SVG，fillColor 染色
-  tabs: TabItem[] = [
-    new TabItem('博文', $r('app.media.tab_article')),
-    new TabItem('项目', $r('app.media.tab_project')),
-    new TabItem('公众号', $r('app.media.tab_account')),
-    new TabItem('体系', $r('app.media.tab_system')),
-    new TabItem('我', $r('app.media.tab_mine')),
-  ];
+  //页签配置：resources/rawfile/play_tabs.json 驱动（标题/图标/顺序/页面键），
+  //图标名经 PlayTabConfig 的 $r 注册表映射（矢量渲染 + fillColor 染色）；
+  //新增页签：json 加一条 + media 放一个 SVG + 注册表加一行 + TabPageBuild 加一个分支
+  @State tabs: TabItem[] = [];
 
   aboutToAppear(): void {
     //主页基准样式：状态栏白底 + 深色内容（时间/电量图标）
     setStatusBar(this.getUIContext(), '#FFFFFF', '#000000');
+    //页签配置同步加载：rawfile 本地小文件 + 按名取描述符，耗时极低，首帧前就绪
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    if (context) {
+      this.tabs = loadPlayTabs(context);
+    }
   }
 
   build() {
@@ -41,7 +44,7 @@ struct PlayHM {
             TabContent() {
               this.TabPageBuild(index);
             };
-          }, (item: TabItem, index: number) => `${item.title}_${index}`);
+          }, (item: TabItem, index: number) => `${item.page}_${index}`);
         }
         .height('100%')
         //内置 bar 彻底移除（高度归零），TabContent 满幅，内容从悬浮底栏下方穿过被虚化
@@ -73,20 +76,28 @@ struct PlayHM {
     .mode(NavigationMode.Stack);
   }
 
-  //页签内容：按 index 分发到对应页面组件（平级切换，不走路由）
+  //页签内容：按配置 page 键分发到对应页面组件（平级切换，不走路由）
   @Builder
   TabPageBuild(index: number) {
-    if (index === 0) {
+    if (this.tabPage(index) === 'home') {
       HomePage({ navPathStack: this.navPathStack });
-    } else if (index === 1) {
-      Project();
-    } else if (index === 2) {
+    } else if (this.tabPage(index) === 'project') {
+      Project({ navPathStack: this.navPathStack });
+    } else if (this.tabPage(index) === 'official') {
       Official();
-    } else if (index === 3) {
+    } else if (this.tabPage(index) === 'system') {
       System();
-    } else {
+    } else if (this.tabPage(index) === 'mine') {
       Mine();
     }
+  }
+
+  //取第 index 个页签的页面分发键（对应 play_tabs.json 的 page 字段），越界返回空串
+  tabPage(index: number): string {
+    if (index >= 0 && index < this.tabs.length) {
+      return this.tabs[index].page;
+    }
+    return '';
   }
 
   //iOS 风悬浮胶囊底栏：距屏左右各 20、距底 12 悬浮；滑块随 selectIndex 弹簧滑动
@@ -125,7 +136,7 @@ struct PlayHM {
               //pillIndex 由 onAnimationStart 统一接管弹簧更新，点击不重复驱动
               this.selectIndex = index;
             });
-          }, (item: TabItem, index: number) => `${item.title}_${index}`);
+          }, (item: TabItem, index: number) => `${item.page}_${index}`);
         }
         .width('100%')
       }
@@ -148,19 +159,12 @@ struct PlayHM {
     .padding({ left: 20, right: 20, bottom: 12 });
   }
 
-  //滑块槽位宽：首次布局前 barWidth=0，滑块宽 0 不可见（不参与首帧动画）
+  //滑块槽位宽：首次布局前 barWidth=0，滑块宽 0 不可见（不参与首帧动画）；
+  //tabs 配置未就绪时同样返回 0，避免除零产生 Infinity 宽
   slotWidth(): number {
+    if (this.tabs.length === 0) {
+      return 0;
+    }
     return Math.max((this.barWidth - 12) / this.tabs.length, 0);
-  }
-}
-
-//页签配置建模：文字 + 图标一起收进一个数据项，配合 ForEach 批量生成 TabContent
-class TabItem {
-  title: string;
-  icon: Resource;
-
-  constructor(title: string, icon: Resource) {
-    this.title = title;
-    this.icon = icon;
   }
 }
