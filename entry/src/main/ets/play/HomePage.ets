@@ -4,17 +4,21 @@ import { HomeItem } from '../data/home/HomeItem';
 import { BannerItem } from '../data/home/BannerItem';
 import { ArticleItem } from '../data/home/ArticleItem';
 import { HomeViewModel } from '../viewmodel/HomeViewModel';
+import { WebDetailParam } from './WebDetail';
 
 /**
  * 首页（博文 tab）：banner + 文章多类型单列表
- * HomePage：页面壳——持有 VM、生命周期触发
+ * HomePage：页面壳——持有 VM、生命周期触发，转发导航栈给 HomeView
  * HomeView：@ObjectLink 观察 VM 属性级变化（items/loadingMore/hasMore），Refresh + List 主体
  * 列表用 LazyForEach：VM 自身实现 IDataSource，按可视区懒创建/回收行组件，长列表省内存
  * BannerSwiper / ArticleItemView：列表项子组件，类型分发后各管各的渲染
+ * 文章卡片点击 → pushPath WebDetail（携带链接 + 标题）
  */
 @Component
 export struct HomePage {
   @State vm: HomeViewModel = new HomeViewModel();
+  //导航栈由 PlayHM 传入：列表点击 push 详情页
+  navPathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
     this.vm.refresh();
@@ -22,7 +26,7 @@ export struct HomePage {
 
   build() {
     Column() {
-      HomeView({ vm: this.vm });
+      HomeView({ vm: this.vm, navPathStack: this.navPathStack });
     }
     .height('100%')
     .width('100%');
@@ -32,6 +36,8 @@ export struct HomePage {
 @Component
 struct HomeView {
   @ObjectLink vm: HomeViewModel;
+  //导航栈：文章卡片点击 push WebDetail
+  navPathStack: NavPathStack = new NavPathStack();
   //Refresh 转圈开关：$$ 双向绑给 Refresh，refresh 完成后置 false 收起
   @State isRefreshing: boolean = false;
   //banner 是否可见：驱动 Swiper.autoPlay，滑出停止轮播、回到顶部恢复
@@ -52,7 +58,14 @@ struct HomeView {
                   if (item instanceof BannerItem) {
                     BannerSwiper({ banners: item.banners, bannerVisible: this.bannerVisible });
                   } else if (item instanceof ArticleItem) {
-                    ArticleItemView({ article: item.article });
+                    //文章卡片点击 → Web 详情页：带链接 + 标题
+                    ArticleItemView({ article: item.article })
+                      .onClick(() => {
+                        this.navPathStack.pushPath({
+                          name: 'WebDetail',
+                          param: new WebDetailParam(item.article.link, item.article.title)
+                        });
+                      });
                   }
                 };
               }, (item: HomeItem) => item.key());

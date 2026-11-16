@@ -77,7 +77,7 @@ struct PlayHM {
   @Builder
   TabPageBuild(index: number) {
     if (index === 0) {
-      HomePage();
+      HomePage({ navPathStack: this.navPathStack });
     } else if (index === 1) {
       Project();
     } else if (index === 2) {

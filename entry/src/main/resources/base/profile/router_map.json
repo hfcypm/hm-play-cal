@@ -29,6 +29,11 @@
       "name": "FlowStep3",
       "buildFunction": "NavFlowStepPageBuilder",
       "pageSourceFile": "src/main/ets/view/nav/NavFlowStepPage.ets"
+    },
+    {
+      "name": "WebDetail",
+      "buildFunction": "WebDetailPageBuilder",
+      "pageSourceFile": "src/main/ets/play/WebDetail.ets"
     }
   ]
 }
