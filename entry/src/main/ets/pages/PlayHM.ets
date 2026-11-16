@@ -11,8 +11,12 @@ import { setStatusBar } from '../common/StatusBarUtil';
 struct PlayHM {
   //主页导航栈：后续从 tab 页 push 二级页面（文章详情等）复用它
   navPathStack: NavPathStack = new NavPathStack();
-  //当前选中的页签，驱动 tab 图标/文字高亮
+  //当前选中的页签：驱动 Tabs 内容切换（普通动画，不套弹簧）
   @State selectIndex: number = 0;
+  //滑块/图标高亮索引：与 selectIndex 分离，专供弹簧动画（内容切换不过冲）
+  @State pillIndex: number = 0;
+  //底栏实测宽度：首次布局经 onAreaChange 回填，驱动滑块槽位宽随屏自适应
+  @State barWidth: number = 0;
   //页签数据：新增页签只需在这里加一行 + TabPageBuild 里加一个分支
   tabs: TabItem[] = [
     new TabItem('博文', $r('sys.media.ohos_ic_public_clock')),
@@ -43,14 +47,17 @@ struct PlayHM {
         //内置 bar 彻底移除（高度归零），TabContent 满幅，内容从悬浮底栏下方穿过被虚化
         .barHeight(0)
         .animationDuration(300)
-        //滑动切换：动画起点用弹簧曲线包住 selectIndex 更新，图标缩放带回弹
+        //滑动切换：内容跟手走 Tabs 自带动画（普通曲线）；弹簧只给底栏滑块/图标
         .onAnimationStart((index: number, targetIndex: number, extraInfo: TabsAnimationEvent) => {
+          this.selectIndex = targetIndex;
           this.getUIContext().animateTo({ curve: curves.springMotion(0.3, 0.6) }, () => {
-            this.selectIndex = targetIndex;
+            this.pillIndex = targetIndex;
           });
         })
+        //兜底：animationDuration 为 0 时 onAnimationStart 不触发，直接同步两个索引
         .onChange((index: number) => {
           this.selectIndex = index;
+          this.pillIndex = index;
         });
 
         //悬浮胶囊底栏：圆角磨玻璃、整体悬浮于页面底部（不贴边），内容从栏下穿过被虚化
@@ -82,54 +89,68 @@ struct PlayHM {
     }
   }
 
-  //iOS 风悬浮胶囊底栏：圆角磨玻璃 + 选择滑块弹簧滑动动画
+  //iOS 风悬浮胶囊底栏：距屏左右各 20、距底 12 悬浮；滑块随 selectIndex 弹簧滑动
   @Builder
   BottomBarBuild() {
-    Stack({ alignContent: Alignment.Start }) {
-      //选择滑块：亮玻璃胶囊叠在底层，translate 随 selectIndex 弹簧滑到选中项下
-      //（selectIndex 的更新都包在 animateTo(springMotion) 里，滑块自然继承弹簧曲线）
-      Column()
-        .width(48)
-        .height(48)
-        .borderRadius(24)
-        .backgroundColor('rgba(255,255,255,0.92)')
-        .shadow({ radius: 8, color: 'rgba(50,65,90,0.12)', offsetY: 2 })
-        .translate({ x: this.selectIndex * 48 });
-      //图标+文字层：选中项变红 + 图标轻放大
-      Row() {
-        ForEach(this.tabs, (item: TabItem, index: number) => {
-          Column({ space: 2 }) {
-            Image(item.icon)
-              .width(20)
-              .height(20)
-              .fillColor(this.selectIndex === index ? Color.Red : Color.Gray)
-              .scale(this.selectIndex === index ? { x: 1.1, y: 1.1 } : { x: 1, y: 1 });
-            Text(item.title)
-              .fontSize(10)
-              .fontColor(this.selectIndex === index ? Color.Red : Color.Gray);
-          }
-          .width(48)
+    //外层收边距：内容宽 = 屏宽 - 40；胶囊在内 100% 铺满，宽度随屏自适应
+    Column() {
+      Stack({ alignContent: Alignment.Start }) {
+        //选择滑块：亮玻璃胶囊叠底层，宽 = 单槽位宽（栏宽经 onAreaChange 实测回填）
+        //pillIndex 单独走弹簧：滑块滑动带回弹，内容页切换不受影响保持普通动画
+        Column()
+          .width(this.slotWidth())
           .height(48)
-          .justifyContent(FlexAlign.Center)
-          .onClick(() => {
-            this.getUIContext().animateTo({ curve: curves.springMotion(0.4, 0.7) }, () => {
+          .borderRadius(24)
+          .backgroundColor('rgba(255,255,255,0.92)')
+          .shadow({ radius: 8, color: 'rgba(50,65,90,0.12)', offsetY: 2 })
+          .translate({ x: this.pillIndex * this.slotWidth() });
+        //图标+文字层：等宽槽位（layoutWeight 均分），与滑块槽位宽天然一致
+        Row() {
+          ForEach(this.tabs, (item: TabItem, index: number) => {
+            Column({ space: 2 }) {
+              Image(item.icon)
+                .width(20)
+                .height(20)
+                .fillColor(this.pillIndex === index ? Color.Red : Color.Gray)
+                .scale(this.pillIndex === index ? { x: 1.1, y: 1.1 } : { x: 1, y: 1 });
+              Text(item.title)
+                .fontSize(10)
+                .fontColor(this.pillIndex === index ? Color.Red : Color.Gray);
+            }
+            .layoutWeight(1)
+            .height(48)
+            .justifyContent(FlexAlign.Center)
+            .onClick(() => {
+              //只改 selectIndex：内容用 Tabs 默认动画普通切换；
+              //pillIndex 由 onAnimationStart 统一接管弹簧更新，点击不重复驱动
               this.selectIndex = index;
             });
-          });
-        }, (item: TabItem, index: number) => `${item.title}_${index}`);
-      };
+          }, (item: TabItem, index: number) => `${item.title}_${index}`);
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .height(60)
+      .padding(6)
+      .borderRadius(30)
+      //胶囊磨玻璃：提高壳体不透明度（0.78）让磨砂层主导，避免页面底色透进来重叠；
+      //内容从栏下穿过仍被 COMPONENT_REGULAR 模糊虚化，只剩朦胧轮廓
+      .backgroundColor('rgba(255,255,255,0.78)')
+      .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR)
+      .border({ width: 0.5, color: 'rgba(255,255,255,0.70)' })
+      .shadow({ radius: 20, color: 'rgba(50,65,90,0.15)', offsetY: -4 })
+      //首帧实测栏宽回填：槽位宽 = (栏宽 - 内边距 12) / tab 数，任意屏宽自适应
+      .onAreaChange((_oldValue: Area, newValue: Area) => {
+        this.barWidth = newValue.width as number;
+      });
     }
-    .height(60)
-    .padding(6)
-    .borderRadius(30)
-    //胶囊磨玻璃：提高壳体不透明度（0.78）让磨砂层主导，避免页面底色透进来重叠；
-    //内容从栏下穿过仍被 COMPONENT_REGULAR 模糊虚化，只剩朦胧轮廓
-    .backgroundColor('rgba(255,255,255,0.78)')
-    .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR)
-    .border({ width: 0.5, color: 'rgba(255,255,255,0.70)' })
-    .shadow({ radius: 20, color: 'rgba(50,65,90,0.15)', offsetY: -4 })
-    //整体悬浮：距左右 16、距底 12，不贴边；内容从栏体下方穿过被虚化
-    .margin({ left: 16, right: 16, bottom: 12 });
+    .width('100%')
+    .padding({ left: 20, right: 20, bottom: 12 });
+  }
+
+  //滑块槽位宽：首次布局前 barWidth=0，滑块宽 0 不可见（不参与首帧动画）
+  slotWidth(): number {
+    return Math.max((this.barWidth - 12) / this.tabs.length, 0);
   }
 }
 
