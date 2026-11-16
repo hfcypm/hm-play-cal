@@ -17,13 +17,13 @@ struct PlayHM {
   @State pillIndex: number = 0;
   //底栏实测宽度：首次布局经 onAreaChange 回填，驱动滑块槽位宽随屏自适应
   @State barWidth: number = 0;
-  //页签数据：新增页签只需在这里加一行 + TabPageBuild 里加一个分支
+  //页签数据：新增页签只需在这里加一行 + TabPageBuild 里加一个分支；图标为单色 SVG，fillColor 染色
   tabs: TabItem[] = [
-    new TabItem('博文', $r('sys.media.ohos_ic_public_clock')),
-    new TabItem('项目', $r('sys.media.ohos_ic_public_email')),
-    new TabItem('公众号', $r('sys.media.ohos_ic_public_express')),
-    new TabItem('体系', $r('sys.media.ohos_ic_public_flight')),
-    new TabItem('我', $r('sys.media.ohos_ic_public_phone')),
+    new TabItem('博文', $r('app.media.tab_article')),
+    new TabItem('项目', $r('app.media.tab_project')),
+    new TabItem('公众号', $r('app.media.tab_account')),
+    new TabItem('体系', $r('app.media.tab_system')),
+    new TabItem('我', $r('app.media.tab_mine')),
   ];
 
   aboutToAppear(): void {
