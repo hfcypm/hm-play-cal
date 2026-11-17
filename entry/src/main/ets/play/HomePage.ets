@@ -5,6 +5,7 @@ import { BannerItem } from '../data/home/BannerItem';
 import { ArticleItem } from '../data/home/ArticleItem';
 import { HomeViewModel } from '../viewmodel/HomeViewModel';
 import { WebDetailParam } from './WebDetail';
+import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
 /**
  * 首页（博文 tab）：banner + 文章多类型单列表
@@ -42,6 +43,8 @@ struct HomeView {
   @State isRefreshing: boolean = false;
   //banner 是否可见：驱动 Swiper.autoPlay，滑出停止轮播、回到顶部恢复
   @State bannerVisible: boolean = true;
+  //主题订阅：页面渐变/卡片配色随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     Column() {
@@ -77,14 +80,14 @@ struct HomeView {
                 if (this.vm.loadingMore) {
                   Row({ space: 8 }) {
                     LoadingProgress().width(24).height(24);
-                    Text('加载中…').fontSize(12).fontColor(Color.Gray);
+                    Text($r('app.string.common_loading')).fontSize(12).fontColor(this.pal().textTertiary);
                   }
                   .width('100%')
                   .height(48)
                   .justifyContent(FlexAlign.Center);
                 } else if (!this.vm.hasMore) {
                   Row() {
-                    Text('— 已经到底了 —').fontSize(12).fontColor(Color.Gray);
+                    Text($r('app.string.list_no_more')).fontSize(12).fontColor(this.pal().textTertiary);
                   }
                   .width('100%')
                   .height(48)
@@ -126,11 +129,15 @@ struct HomeView {
     .height('100%')
     .width('100%')
     //容器不再加固定 padding：列表全幅通顶通底，边距下沉为各 item 自身 margin（随内容滚动）
-    .backgroundColor('#F1F4F9')
+    .backgroundColor(this.pal().bgTop)
     .linearGradient({
       angle: 180,
-      colors: [['#E3EAF5', 0.0], ['#F4F6FA', 0.4], ['#EAEEF5', 1.0]]
+      colors: [[this.pal().bgTop, 0.0], [this.pal().bgMid, 0.4], [this.pal().bgBottom, 1.0]]
     });
+  }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 
   async doRefresh(): Promise<void> {
@@ -142,7 +149,7 @@ struct HomeView {
   LoadingState() {
     Column({ space: 12 }) {
       LoadingProgress().width(40).height(40);
-      Text('加载中…').fontSize(14).fontColor(Color.Gray);
+      Text($r('app.string.common_loading')).fontSize(14).fontColor(this.pal().textTertiary);
     }
     .width('100%')
     .layoutWeight(1)
@@ -154,9 +161,9 @@ struct HomeView {
     Column({ space: 16 }) {
       Text(this.vm.errorMsg)
         .fontSize(14)
-        .fontColor(Color.Gray)
+        .fontColor(this.pal().textSecondary)
         .textAlign(TextAlign.Center);
-      Button('重试').onClick(() => {
+      Button($r('app.string.common_retry')).onClick(() => {
         this.vm.refresh();
       });
     }
@@ -234,32 +241,34 @@ struct BannerSwiper {
 @Component
 struct ArticleItemView {
   @ObjectLink article: Article;
+  //主题订阅：卡片配色/文字色随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     Column({ space: 6 }) {
       Text(this.article.title)
         .fontSize(15)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(this.pal().textPrimary)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%');
       Text(this.article.chapter)
         .fontSize(12)
-        .fontColor('#666666')
+        .fontColor(this.pal().textSecondary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%');
       Row({ space: 12 }) {
         Text(this.article.author)
           .fontSize(11)
-          .fontColor('#999999')
+          .fontColor(this.pal().textTertiary)
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis });
         Text(this.article.time)
           .fontSize(11)
-          .fontColor('#999999');
+          .fontColor(this.pal().textTertiary);
       }
       .width('100%');
     }
@@ -268,10 +277,14 @@ struct ArticleItemView {
     //奶白玻璃卡片：背后是静态渐变，磨砂模糊后视觉无差异，去掉 backgroundBlurStyle
     //省掉滚动时每张卡每帧的高斯采样（卡顿主因）；稍高不透明度补回质感
     .borderRadius(16)
-    .backgroundColor('rgba(255,255,255,0.60)')
-    .border({ width: 0.5, color: 'rgba(255,255,255,0.60)' })
-    .shadow({ radius: 10, color: 'rgba(50,65,90,0.08)', offsetY: 4 })
+    .backgroundColor(this.pal().cardBg)
+    .border({ width: 0.5, color: this.pal().cardBorder })
+    .shadow({ radius: 10, color: this.pal().cardShadow, offsetY: 4 })
     //卡片左右边距随内容滚动，列表区域保持全幅
     .margin({ left: 12, right: 12 });
+  }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }

@@ -3,10 +3,11 @@ import { Mine } from '../play/Mine';
 import { Official } from '../play/Official';
 import { Project } from '../play/Project';
 import { System } from '../play/System';
-import { curves } from '@kit.ArkUI';
+import { curves, mediaquery } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { setStatusBar } from '../common/StatusBarUtil';
 import { TabItem, loadPlayTabs } from '../common/PlayTabConfig';
+import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
 @Entry
 @Component
@@ -20,18 +21,34 @@ struct PlayHM {
   //底栏实测宽度：首次布局经 onAreaChange 回填，驱动滑块槽位宽随屏自适应
   @State barWidth: number = 0;
   //页签配置：resources/rawfile/play_tabs.json 驱动（标题/图标/顺序/页面键），
-  //图标名经 PlayTabConfig 的 $r 注册表映射（矢量渲染 + fillColor 染色）；
-  //新增页签：json 加一条 + media 放一个 SVG + 注册表加一行 + TabPageBuild 加一个分支
+  //图标名经 PlayTabConfig 的 $r 注册表映射（矢量渲染 + fillColor 染色），
+  //标题经 TAB_TITLES 注册表映射为多语言字符串资源（base 中文 / en_US 英文）；
+  //新增页签：json 加一条 + media 放一个 SVG + 两个注册表加一行 + TabPageBuild 加一个分支
   @State tabs: TabItem[] = [];
+  //主题订阅：深浅色切换时底栏调色板 + 状态栏同步刷新
+  @StorageProp('themeIsDark') @Watch('onThemeChange') isDark: boolean = false;
+  //系统深色监听（跟随系统模式喂 ThemeManager）
+  darkListener: mediaquery.MediaQueryListener | null = null;
 
   aboutToAppear(): void {
-    //主页基准样式：状态栏白底 + 深色内容（时间/电量图标）
-    setStatusBar(this.getUIContext(), '#FFFFFF', '#000000');
+    //主页基准样式：随主题设置状态栏底色/内容色
+    setStatusBar(this.getUIContext(), this.pal().statusBarBg, this.pal().statusBarContent);
     //页签配置同步加载：rawfile 本地小文件 + 按名取描述符，耗时极低，首帧前就绪
     const context: common.Context | undefined = this.getUIContext().getHostContext();
     if (context) {
       this.tabs = loadPlayTabs(context);
     }
+    //系统深色监听：跟随系统模式下深浅切换实时喂 ThemeManager 重算 isDark
+    this.darkListener = mediaquery.matchMediaSync('(prefers-color-scheme: dark)');
+    this.darkListener.on('change', (result: mediaquery.MediaQueryResult) => {
+      ThemeManager.onSystemDarkChange(result.matches);
+    });
+    ThemeManager.onSystemDarkChange(this.darkListener.matches);
+  }
+
+  //主题切换回调：状态栏跟随新调色板刷新（页面调色板经 @StorageProp 自动刷新）
+  onThemeChange(): void {
+    setStatusBar(this.getUIContext(), this.pal().statusBarBg, this.pal().statusBarContent);
   }
 
   build() {
@@ -88,7 +105,8 @@ struct PlayHM {
     } else if (this.tabPage(index) === 'system') {
       System();
     } else if (this.tabPage(index) === 'mine') {
-      Mine();
+      //登录态由 UserManager 经 AppStorage 发布，Mine 页 @StorageProp 自行订阅，无需传引用
+      Mine({ navPathStack: this.navPathStack });
     }
   }
 
@@ -112,8 +130,8 @@ struct PlayHM {
           .width(this.slotWidth())
           .height(48)
           .borderRadius(24)
-          .backgroundColor('rgba(255,255,255,0.92)')
-          .shadow({ radius: 8, color: 'rgba(50,65,90,0.12)', offsetY: 2 })
+          .backgroundColor(this.pal().pillBg)
+          .shadow({ radius: 8, color: this.pal().pillShadow, offsetY: 2 })
           .translate({ x: this.pillIndex * this.slotWidth() });
         //图标+文字层：等宽槽位（layoutWeight 均分），与滑块槽位宽天然一致
         Row() {
@@ -122,11 +140,11 @@ struct PlayHM {
               Image(item.icon)
                 .width(20)
                 .height(20)
-                .fillColor(this.pillIndex === index ? Color.Red : Color.Gray)
+                .fillColor(this.pillIndex === index ? this.pal().accent : this.pal().idle)
                 .scale(this.pillIndex === index ? { x: 1.1, y: 1.1 } : { x: 1, y: 1 });
               Text(item.title)
                 .fontSize(10)
-                .fontColor(this.pillIndex === index ? Color.Red : Color.Gray);
+                .fontColor(this.pillIndex === index ? this.pal().accent : this.pal().idle);
             }
             .layoutWeight(1)
             .height(48)
@@ -144,12 +162,12 @@ struct PlayHM {
       .height(60)
       .padding(6)
       .borderRadius(30)
-      //胶囊磨玻璃：提高壳体不透明度（0.78）让磨砂层主导，避免页面底色透进来重叠；
+      //胶囊磨玻璃：提高壳体不透明度让磨砂层主导，避免页面底色透进来重叠；
       //内容从栏下穿过仍被 COMPONENT_REGULAR 模糊虚化，只剩朦胧轮廓
-      .backgroundColor('rgba(255,255,255,0.78)')
+      .backgroundColor(this.pal().barBg)
       .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR)
-      .border({ width: 0.5, color: 'rgba(255,255,255,0.70)' })
-      .shadow({ radius: 20, color: 'rgba(50,65,90,0.15)', offsetY: -4 })
+      .border({ width: 0.5, color: this.pal().barBorder })
+      .shadow({ radius: 20, color: this.pal().barShadow, offsetY: -4 })
       //首帧实测栏宽回填：槽位宽 = (栏宽 - 内边距 12) / tab 数，任意屏宽自适应
       .onAreaChange((_oldValue: Area, newValue: Area) => {
         this.barWidth = newValue.width as number;
@@ -166,5 +184,9 @@ struct PlayHM {
       return 0;
     }
     return Math.max((this.barWidth - 12) / this.tabs.length, 0);
+  }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }

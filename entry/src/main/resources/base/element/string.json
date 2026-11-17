@@ -11,6 +11,174 @@
     {
       "name": "EntryAbility_label",
       "value": "label"
+    },
+    {
+      "name": "tab_home",
+      "value": "博文"
+    },
+    {
+      "name": "tab_project",
+      "value": "项目"
+    },
+    {
+      "name": "tab_official",
+      "value": "公众号"
+    },
+    {
+      "name": "tab_system",
+      "value": "体系"
+    },
+    {
+      "name": "tab_mine",
+      "value": "我"
+    },
+    {
+      "name": "mine_title",
+      "value": "我的"
+    },
+    {
+      "name": "mine_not_logged_in",
+      "value": "未登录"
+    },
+    {
+      "name": "mine_login_hint",
+      "value": "登录后同步你的积分与收藏"
+    },
+    {
+      "name": "mine_go_login",
+      "value": "去登录"
+    },
+    {
+      "name": "mine_stat_coin",
+      "value": "积分"
+    },
+    {
+      "name": "mine_stat_level",
+      "value": "等级"
+    },
+    {
+      "name": "mine_stat_rank",
+      "value": "排名"
+    },
+    {
+      "name": "mine_setting_language",
+      "value": "语言"
+    },
+    {
+      "name": "mine_setting_theme",
+      "value": "主题"
+    },
+    {
+      "name": "theme_mode_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "theme_mode_light",
+      "value": "普通模式"
+    },
+    {
+      "name": "theme_mode_dark",
+      "value": "夜间模式"
+    },
+    {
+      "name": "language_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "language_zh",
+      "value": "简体中文"
+    },
+    {
+      "name": "language_en",
+      "value": "English"
+    },
+    {
+      "name": "language_restart_hint",
+      "value": "语言设置将在重启应用后生效"
+    },
+    {
+      "name": "mine_logout",
+      "value": "退出登录"
+    },
+    {
+      "name": "logout_confirm",
+      "value": "确定退出当前账号？"
+    },
+    {
+      "name": "login_title",
+      "value": "登录"
+    },
+    {
+      "name": "login_username_hint",
+      "value": "用户名"
+    },
+    {
+      "name": "login_password_hint",
+      "value": "密码"
+    },
+    {
+      "name": "login_submit",
+      "value": "登录"
+    },
+    {
+      "name": "login_to_register",
+      "value": "没有账号？去注册"
+    },
+    {
+      "name": "login_success",
+      "value": "登录成功"
+    },
+    {
+      "name": "register_title",
+      "value": "注册"
+    },
+    {
+      "name": "register_confirm_hint",
+      "value": "确认密码"
+    },
+    {
+      "name": "register_submit",
+      "value": "注册"
+    },
+    {
+      "name": "register_to_login",
+      "value": "已有账号？去登录"
+    },
+    {
+      "name": "register_success",
+      "value": "注册成功"
+    },
+    {
+      "name": "error_username_short",
+      "value": "用户名至少 3 个字符"
+    },
+    {
+      "name": "error_password_short",
+      "value": "密码至少 6 位"
+    },
+    {
+      "name": "error_password_mismatch",
+      "value": "两次输入的密码不一致"
+    },
+    {
+      "name": "common_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "common_confirm",
+      "value": "确定"
+    },
+    {
+      "name": "common_loading",
+      "value": "加载中…"
+    },
+    {
+      "name": "common_retry",
+      "value": "重试"
+    },
+    {
+      "name": "list_no_more",
+      "value": "— 已经到底了 —"
     }
   ]
 }

@@ -34,6 +34,16 @@
       "name": "WebDetail",
       "buildFunction": "WebDetailPageBuilder",
       "pageSourceFile": "src/main/ets/play/WebDetail.ets"
+    },
+    {
+      "name": "WanLogin",
+      "buildFunction": "WanLoginPageBuilder",
+      "pageSourceFile": "src/main/ets/play/WanLogin.ets"
+    },
+    {
+      "name": "WanRegister",
+      "buildFunction": "WanRegisterPageBuilder",
+      "pageSourceFile": "src/main/ets/play/WanRegister.ets"
     }
   ]
 }

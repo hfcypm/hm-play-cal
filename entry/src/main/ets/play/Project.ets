@@ -2,6 +2,7 @@ import { ProjectTab } from '../data/project/ProjectTab';
 import { ProjectItem } from '../data/project/ProjectItem';
 import { ProjectViewModel } from '../viewmodel/ProjectViewModel';
 import { WebDetailParam } from './WebDetail';
+import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
 /**
  * 项目页：上方分类 tabs + 对应分类项目列表
@@ -16,6 +17,8 @@ export struct Project {
   @State vm: ProjectViewModel = new ProjectViewModel();
   //导航栈由 PlayHM 传入：卡片点击 push 详情页
   navPathStack: NavPathStack = new NavPathStack();
+  //主题订阅：页面渐变随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
 
   aboutToAppear(): void {
     this.vm.loadTabs();
@@ -28,11 +31,15 @@ export struct Project {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F1F4F9')
+    .backgroundColor(this.pal().bgTop)
     .linearGradient({
       angle: 180,
-      colors: [['#E3EAF5', 0.0], ['#F4F6FA', 0.4], ['#EAEEF5', 1.0]]
+      colors: [[this.pal().bgTop, 0.0], [this.pal().bgMid, 0.4], [this.pal().bgBottom, 1.0]]
     });
+  }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
 
@@ -47,6 +54,8 @@ struct ProjectTabBar {
   @ObjectLink vm: ProjectViewModel;
   //tab 条滚动控制器：驱动选中项滚到中央
   scroller: Scroller = new Scroller();
+  //主题订阅：胶囊配色随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     List({ space: 8, scroller: this.scroller }) {
@@ -55,10 +64,10 @@ struct ProjectTabBar {
           Text(tab.name)
             .fontSize(13)
             .fontWeight(this.vm.selectedCid === tab.id ? FontWeight.Medium : FontWeight.Normal)
-            .fontColor(this.vm.selectedCid === tab.id ? '#1F2733' : '#5B6472')
+            .fontColor(this.vm.selectedCid === tab.id ? this.pal().textPrimary : this.pal().textSecondary)
             .padding({ left: 14, right: 14, top: 7, bottom: 7 })
             .borderRadius(16)
-            .backgroundColor(this.vm.selectedCid === tab.id ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.40)')
+            .backgroundColor(this.vm.selectedCid === tab.id ? this.pal().pillBg : this.pal().cardBg)
             .animation({ duration: 250, curve: Curve.EaseOut })
             .onClick(() => {
               //点击 tab → 切分类刷新列表（同分类重点击同样重新拉取）
@@ -79,6 +88,10 @@ struct ProjectTabBar {
     .height(50)
     .padding({ left: 12, right: 12, top: 8, bottom: 8 });
   }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
+  }
 }
 
 /**
@@ -92,6 +105,8 @@ struct ProjectContentView {
   navPathStack: NavPathStack = new NavPathStack();
   //Refresh 转圈开关：$$ 双向绑给 Refresh，refresh 完成后置 false 收起
   @State isRefreshing: boolean = false;
+  //主题订阅：加载/错误态配色随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     Column() {
@@ -122,14 +137,14 @@ struct ProjectContentView {
                 if (this.vm.loadingMore) {
                   Row({ space: 8 }) {
                     LoadingProgress().width(24).height(24);
-                    Text('加载中…').fontSize(12).fontColor(Color.Gray);
+                    Text($r('app.string.common_loading')).fontSize(12).fontColor(this.pal().textTertiary);
                   }
                   .width('100%')
                   .height(48)
                   .justifyContent(FlexAlign.Center);
                 } else if (!this.vm.hasMore) {
                   Row() {
-                    Text('— 已经到底了 —').fontSize(12).fontColor(Color.Gray);
+                    Text($r('app.string.list_no_more')).fontSize(12).fontColor(this.pal().textTertiary);
                   }
                   .width('100%')
                   .height(48)
@@ -173,11 +188,15 @@ struct ProjectContentView {
     this.isRefreshing = false;
   }
 
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
+  }
+
   @Builder
   LoadingState() {
     Column({ space: 12 }) {
       LoadingProgress().width(40).height(40);
-      Text('加载中…').fontSize(14).fontColor(Color.Gray);
+      Text($r('app.string.common_loading')).fontSize(14).fontColor(this.pal().textTertiary);
     }
     .width('100%')
     .layoutWeight(1)
@@ -189,9 +208,9 @@ struct ProjectContentView {
     Column({ space: 16 }) {
       Text(this.vm.errorMsg)
         .fontSize(14)
-        .fontColor(Color.Gray)
+        .fontColor(this.pal().textSecondary)
         .textAlign(TextAlign.Center);
-      Button('重试').onClick(() => {
+      Button($r('app.string.common_retry')).onClick(() => {
         //分类都没拉到 → 重拉 tabs；分类在 → 只刷列表
         if (this.vm.tabs.length === 0) {
           this.vm.loadTabs();
@@ -213,6 +232,8 @@ struct ProjectContentView {
 @Component
 struct ProjectItemView {
   @ObjectLink item: ProjectItem;
+  //主题订阅：卡片配色/文字色随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     Row({ space: 10 }) {
@@ -221,31 +242,31 @@ struct ProjectItemView {
         .height(72)
         .borderRadius(10)
         .objectFit(ImageFit.Cover)
-        .backgroundColor('#E8ECF2');
+        .backgroundColor(this.isDark ? 'rgba(255,255,255,0.08)' : '#E8ECF2');
       Column({ space: 5 }) {
         Text(this.item.title)
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
+          .fontColor(this.pal().textPrimary)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%');
         Text(this.item.desc)
           .fontSize(12)
-          .fontColor('#666666')
+          .fontColor(this.pal().textSecondary)
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%');
         Row({ space: 8 }) {
           Text(this.item.author)
             .fontSize(11)
-            .fontColor('#999999')
+            .fontColor(this.pal().textTertiary)
             .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis });
           Text(this.item.time)
             .fontSize(11)
-            .fontColor('#999999');
+            .fontColor(this.pal().textTertiary);
         }
         .width('100%');
       }
@@ -256,9 +277,13 @@ struct ProjectItemView {
     .padding(12)
     //奶白玻璃卡片：去掉磨砂（静态渐变背景上无视觉收益），省掉滚动时每卡每帧高斯采样
     .borderRadius(16)
-    .backgroundColor('rgba(255,255,255,0.60)')
-    .border({ width: 0.5, color: 'rgba(255,255,255,0.60)' })
-    .shadow({ radius: 10, color: 'rgba(50,65,90,0.08)', offsetY: 4 })
+    .backgroundColor(this.pal().cardBg)
+    .border({ width: 0.5, color: this.pal().cardBorder })
+    .shadow({ radius: 10, color: this.pal().cardShadow, offsetY: 4 })
     .margin({ left: 12, right: 12 });
+  }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }

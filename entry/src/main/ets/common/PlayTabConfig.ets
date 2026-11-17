@@ -29,13 +29,22 @@ const TAB_ICONS: Record<string, Resource> = {
   'tab_mine': $r('app.media.tab_mine')
 };
 
-/** 页签配置建模：标题 + 图标 + 页面分发键，配合 ForEach 批量生成 TabContent */
+/** title 资源名 → 编译期 $r 字符串资源注册表：页签标题多语言化（base 中文 / en_US 英文） */
+const TAB_TITLES: Record<string, Resource> = {
+  'tab_home': $r('app.string.tab_home'),
+  'tab_project': $r('app.string.tab_project'),
+  'tab_official': $r('app.string.tab_official'),
+  'tab_system': $r('app.string.tab_system'),
+  'tab_mine': $r('app.string.tab_mine')
+};
+
+/** 页签配置建模：标题（多语言资源）+ 图标 + 页面分发键，配合 ForEach 批量生成 TabContent */
 export class TabItem {
-  readonly title: string;
+  readonly title: Resource;
   readonly icon: Resource;
   readonly page: string;
 
-  constructor(title: string, icon: Resource, page: string) {
+  constructor(title: Resource, icon: Resource, page: string) {
     this.title = title;
     this.icon = icon;
     this.page = page;
@@ -63,10 +72,11 @@ export function loadPlayTabs(context: common.Context): TabItem[] {
         continue;
       }
       const icon: Resource | undefined = TAB_ICONS[rawItem.icon];
-      if (icon) {
-        tabs.push(new TabItem(rawItem.title, icon, rawItem.page));
+      const title: Resource | undefined = TAB_TITLES[rawItem.title];
+      if (icon && title) {
+        tabs.push(new TabItem(title, icon, rawItem.page));
       } else {
-        hilog.warn(0x0000, TAG, `skip tab "${rawItem.title}": icon "${rawItem.icon}" not registered`);
+        hilog.warn(0x0000, TAG, `skip tab "${rawItem.title}": icon or title not registered`);
       }
     }
     return tabs;

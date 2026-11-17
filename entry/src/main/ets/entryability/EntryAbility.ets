@@ -1,12 +1,24 @@
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { Prefs } from '../common/Prefs';
+import { ThemeManager } from '../common/ThemeManager';
+import { UserManager } from '../common/UserManager';
 
 const DOMAIN = 0x0000;
 
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
+    //启动初始化链：Preferences 就绪 → 主题模式恢复（发布 isDark）→ 用户登录态恢复（cookie 验证）
+    Prefs.init(this.context)
+      .then(() => ThemeManager.init())
+      .then(() => UserManager.getInstance().restore())
+      .catch((error: BusinessError) => {
+        hilog.error(DOMAIN, 'testTag', 'Startup init failed, code: %{public}d, msg: %{public}s',
+          error.code, error.message);
+      });
   }
 
   onDestroy(): void {

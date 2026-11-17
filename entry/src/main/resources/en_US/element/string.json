@@ -1,0 +1,172 @@
+{
+  "string": [
+    {
+      "name": "tab_home",
+      "value": "Articles"
+    },
+    {
+      "name": "tab_project",
+      "value": "Projects"
+    },
+    {
+      "name": "tab_official",
+      "value": "Accounts"
+    },
+    {
+      "name": "tab_system",
+      "value": "System"
+    },
+    {
+      "name": "tab_mine",
+      "value": "Me"
+    },
+    {
+      "name": "mine_title",
+      "value": "Me"
+    },
+    {
+      "name": "mine_not_logged_in",
+      "value": "Not signed in"
+    },
+    {
+      "name": "mine_login_hint",
+      "value": "Sign in to sync your coins and favorites"
+    },
+    {
+      "name": "mine_go_login",
+      "value": "Sign In"
+    },
+    {
+      "name": "mine_stat_coin",
+      "value": "Coins"
+    },
+    {
+      "name": "mine_stat_level",
+      "value": "Level"
+    },
+    {
+      "name": "mine_stat_rank",
+      "value": "Rank"
+    },
+    {
+      "name": "mine_setting_language",
+      "value": "Language"
+    },
+    {
+      "name": "mine_setting_theme",
+      "value": "Theme"
+    },
+    {
+      "name": "theme_mode_system",
+      "value": "Follow System"
+    },
+    {
+      "name": "theme_mode_light",
+      "value": "Light"
+    },
+    {
+      "name": "theme_mode_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "language_system",
+      "value": "Follow System"
+    },
+    {
+      "name": "language_zh",
+      "value": "简体中文"
+    },
+    {
+      "name": "language_en",
+      "value": "English"
+    },
+    {
+      "name": "language_restart_hint",
+      "value": "Language change takes effect after restart"
+    },
+    {
+      "name": "mine_logout",
+      "value": "Sign Out"
+    },
+    {
+      "name": "logout_confirm",
+      "value": "Sign out of this account?"
+    },
+    {
+      "name": "login_title",
+      "value": "Sign In"
+    },
+    {
+      "name": "login_username_hint",
+      "value": "Username"
+    },
+    {
+      "name": "login_password_hint",
+      "value": "Password"
+    },
+    {
+      "name": "login_submit",
+      "value": "Sign In"
+    },
+    {
+      "name": "login_to_register",
+      "value": "No account? Register"
+    },
+    {
+      "name": "login_success",
+      "value": "Signed in"
+    },
+    {
+      "name": "register_title",
+      "value": "Register"
+    },
+    {
+      "name": "register_confirm_hint",
+      "value": "Confirm Password"
+    },
+    {
+      "name": "register_submit",
+      "value": "Register"
+    },
+    {
+      "name": "register_to_login",
+      "value": "Have an account? Sign In"
+    },
+    {
+      "name": "register_success",
+      "value": "Registered"
+    },
+    {
+      "name": "error_username_short",
+      "value": "Username must be at least 3 characters"
+    },
+    {
+      "name": "error_password_short",
+      "value": "Password must be at least 6 characters"
+    },
+    {
+      "name": "error_password_mismatch",
+      "value": "Passwords do not match"
+    },
+    {
+      "name": "common_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "common_confirm",
+      "value": "OK"
+    },
+    {
+      "name": "common_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "common_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "list_no_more",
+      "value": "— End of list —"
+    }
+  ]
+}
