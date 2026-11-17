@@ -74,7 +74,7 @@ export class ThemePalette {
     '#E8423F', '#8A8F99',
     'rgba(255,255,255,0.92)', 'rgba(50,65,90,0.12)',
     'rgba(255,255,255,0.78)', 'rgba(255,255,255,0.70)', 'rgba(50,65,90,0.15)',
-    '#FFFFFF', '#000000');
+    '#E3EAF5', '#000000');
 
   private static readonly DARK: ThemePalette = new ThemePalette(
     '#0F1420', '#151B2C', '#101626',
