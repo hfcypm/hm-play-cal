@@ -1,0 +1,42 @@
+{
+  "light": {
+    "bgTop": "#E3EAF5",
+    "bgMid": "#F4F6FA",
+    "bgBottom": "#EAEEF5",
+    "cardBg": "rgba(255,255,255,0.60)",
+    "cardBorder": "rgba(255,255,255,0.60)",
+    "cardShadow": "rgba(50,65,90,0.08)",
+    "textPrimary": "#333333",
+    "textSecondary": "#666666",
+    "textTertiary": "#999999",
+    "accent": "#E8423F",
+    "idle": "#8A8F99",
+    "pillBg": "rgba(255,255,255,0.92)",
+    "pillShadow": "rgba(50,65,90,0.12)",
+    "barBg": "rgba(255,255,255,0.78)",
+    "barBorder": "rgba(255,255,255,0.70)",
+    "barShadow": "rgba(50,65,90,0.15)",
+    "statusBarBg": "#E3EAF5",
+    "statusBarContent": "#000000"
+  },
+  "dark": {
+    "bgTop": "#0F1420",
+    "bgMid": "#151B2C",
+    "bgBottom": "#101626",
+    "cardBg": "rgba(255,255,255,0.07)",
+    "cardBorder": "rgba(255,255,255,0.08)",
+    "cardShadow": "rgba(0,0,0,0.30)",
+    "textPrimary": "#ECEFF7",
+    "textSecondary": "#A6AFC2",
+    "textTertiary": "#6C7590",
+    "accent": "#FF7866",
+    "idle": "#8A93A6",
+    "pillBg": "rgba(46,54,74,0.95)",
+    "pillShadow": "rgba(0,0,0,0.35)",
+    "barBg": "rgba(20,26,42,0.80)",
+    "barBorder": "rgba(255,255,255,0.10)",
+    "barShadow": "rgba(0,0,0,0.40)",
+    "statusBarBg": "#0F1420",
+    "statusBarContent": "#FFFFFF"
+  }
+}

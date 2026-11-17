@@ -11,9 +11,9 @@ const DOMAIN = 0x0000;
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
-    //启动初始化链：Preferences 就绪 → 主题模式恢复（发布 isDark）→ 用户登录态恢复（cookie 验证）
+    //启动初始化链：Preferences 就绪 → 主题初始化（装载 rawfile/theme_palette.json 调色板 + 恢复模式发布 isDark）→ 用户登录态恢复（cookie 验证）
     Prefs.init(this.context)
-      .then(() => ThemeManager.init())
+      .then(() => ThemeManager.init(this.context))
       .then(() => UserManager.getInstance().restore())
       .catch((error: BusinessError) => {
         hilog.error(DOMAIN, 'testTag', 'Startup init failed, code: %{public}d, msg: %{public}s',
