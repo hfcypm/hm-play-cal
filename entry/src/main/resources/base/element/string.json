@@ -179,6 +179,14 @@
     {
       "name": "list_no_more",
       "value": "— 已经到底了 —"
+    },
+    {
+      "name": "system_title",
+      "value": "体系"
+    },
+    {
+      "name": "tree_no_sections",
+      "value": "该目录下暂无子分类"
     }
   ]
 }

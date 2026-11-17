@@ -44,6 +44,11 @@
       "name": "WanRegister",
       "buildFunction": "WanRegisterPageBuilder",
       "pageSourceFile": "src/main/ets/play/WanRegister.ets"
+    },
+    {
+      "name": "TreeDetail",
+      "buildFunction": "TreeDetailPageBuilder",
+      "pageSourceFile": "src/main/ets/play/TreeDetail.ets"
     }
   ]
 }

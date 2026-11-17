@@ -103,7 +103,7 @@ struct PlayHM {
     } else if (this.tabPage(index) === 'official') {
       Official();
     } else if (this.tabPage(index) === 'system') {
-      System();
+      System({ navPathStack: this.navPathStack });
     } else if (this.tabPage(index) === 'mine') {
       //登录态由 UserManager 经 AppStorage 发布，Mine 页 @StorageProp 自行订阅，无需传引用
       Mine({ navPathStack: this.navPathStack });

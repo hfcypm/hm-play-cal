@@ -167,6 +167,14 @@
     {
       "name": "list_no_more",
       "value": "— End of list —"
+    },
+    {
+      "name": "system_title",
+      "value": "System"
+    },
+    {
+      "name": "tree_no_sections",
+      "value": "No subsections under this chapter"
     }
   ]
 }
