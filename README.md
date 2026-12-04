@@ -64,7 +64,8 @@ entry/src/main/ets/
     ├── ApiClient          # wanClient 单例（拦截器链：cookie → 日志(debug) → 重试）
     ├── CookieInterceptor / CookieMerger  # cookie 接管：拦截器 + 合并/过期纯函数（可单测）
     ├── Prefs              # Preferences 封装（init 后同步取值，失败降级默认值）
-    ├── ThemeManager       # 三态主题 + rawfile 调色板 + AppStorage 发布
+    ├── ThemeManager       # 三态主题 + 节日皮肤叠加 + rawfile 调色板 + AppStorage 发布
+    ├── SkinConfig         # 节日皮肤配置：id 注册/校验 + skin_palettes.json 解析防御（纯逻辑可单测）
     ├── UserManager        # 登录态唯一事实来源：restore/login/register/logout → AppStorage 发布
     ├── PlayTabConfig      # rawfile/play_tabs.json 驱动的页签配置
     ├── PagedBuffer        # 通用分页缓冲器（泛型纯逻辑，取页器注入，可单测）
@@ -89,6 +90,11 @@ tools/
   交错的旧代际迟到响应一律丢弃；分页缓冲器为各 VM 独占实例，不跨列表共享。
 - **主题**：三态模式持久化；调色板启动时从 `rawfile/theme_palette.json` 装载（缺失字段逐级回落内置默认）；
   `isDark` 经 AppStorage 发布，组件 `@StorageProp` 订阅。
+- **节日皮肤**：7 套（原版 + 春节/圣诞/万圣节/中秋/七夕/端午），每套 light/dark 两段调色板覆盖，
+  与主题三态正交叠加；配色 1:1 同步自 next-play-hm（Web 端 skins.css `--pal-*` token 映射）。
+  「我的」页竖排选择器以真实配色画迷你预览（预览即真实），点选全站即时切换、重启保持
+  （持久化键 `app_skin` 与 Web 端 cookie 同名；重着色由 `paletteEpoch` 发布计数驱动——
+  切皮肤不改变深浅时 `themeIsDark` 不动，组件以 epoch 读取锚点保证刷新）。
 - **错误展示**：列表类错误统一走 `errorDisplayText`（多语言通用文案 + 日志留痕）；
   登录/注册保留服务端 `errorMsg` toast（对用户有具体业务含义）。
 - **日志安全**：网络请求日志（可能含 cookie 头）由 `AppConfig.NETWORK_LOG_ENABLED` 控制，
@@ -114,6 +120,7 @@ tools/
 - `UserModel.test`：User JSON 往返、防御性反序列化、DTO 扁平化
 - `PagedBuffer.test`：分页缓冲器跨页补拉、到底封口、空页防御、reset
 - `GenerationGuard.test`：refresh/loadMore 交错的代际丢弃不变量
+- `SkinConfig.test`：皮肤 id 校验回落、配置解析防御、覆盖段选取、调色板叠加与状态栏跟随
 
 运行方式：DevEco Studio 中右键 `entry/src/test` → `Run Tests`。
 VM 交互级与 UI 流程测试需仪器化执行（`entry/src/ohosTest/`），当前预留未编写。
@@ -145,6 +152,9 @@ play_tabs 页签配置完整、已删模块死引用。已接入 GitHub Actions�
 ## 开发约定
 
 - **新增页面路由**：`router_map.json` 加一条 + `common/Routes.ets` 加一个常量，页面内禁止裸写路由名字符串。
+- **新增节日皮肤**：`SkinConfig.SKIN_IDS` 加 id + `rawfile/skin_palettes.json` 加 light/dark 两段
+  （字段名与 theme_palette.json 同形）+ `Mine.ets` 的 SKIN_LABELS/SKIN_DESCS 注册表各加一行
+  + 中英文 string.json 各两条文案（repo_check 校验两侧键对齐）。
 - **新增底 tab**：`rawfile/play_tabs.json` 加一条 + `media` 放单色 SVG + `PlayTabConfig` 两个注册表各加一行
   + `PlayHM.TabPageBuild` 加分支（`tools/repo_check.py` 会校验四者齐备）。
 - **网络配置**：baseUrl/超时/重试只改 `common/AppConfig.ets`；日志开关按包签名自动判定，勿手工常开。
@@ -162,4 +172,6 @@ play_tabs 页签配置完整、已删模块死引用。已接入 GitHub Actions�
 - VM 交互级/UI 流程级测试未覆盖（需 ohosTest 仪器化）；
 - 状态管理为 V1（@Observed/@StorageProp），新特性可评估 V2（@ObservedV2/@Trace）迁移；
 - 单 HAP 全量业务，业务线增多时按 feature 拆 HAR/HSP 模块；
-- WebView 仅做 scheme 级收口（域名级白名单会断外链文章正文，按需评估）。
+- WebView 仅做 scheme 级收口（域名级白名单会断外链文章正文，按需评估）；
+- 节日皮肤的装饰动画层（灯笼/飘雪/蝙蝠等粒子装饰）未同步：Web 端依托 CSS 动画体系，
+  ArkTS 端以真实配色选择器 + 全站调色板切换落地核心功能，装饰层后续按需评估。

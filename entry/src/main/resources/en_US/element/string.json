@@ -215,6 +215,70 @@
     {
       "name": "web_retry",
       "value": "Reload"
+    },
+    {
+      "name": "skin_title",
+      "value": "Holiday Skins"
+    },
+    {
+      "name": "skin_subtitle",
+      "value": "Tap to apply everywhere"
+    },
+    {
+      "name": "skin_none",
+      "value": "Classic"
+    },
+    {
+      "name": "skin_none_desc",
+      "value": "Default PlayHM palette"
+    },
+    {
+      "name": "skin_spring_festival",
+      "value": "Spring Festival"
+    },
+    {
+      "name": "skin_spring_festival_desc",
+      "value": "Crimson & gold · lanterns"
+    },
+    {
+      "name": "skin_christmas",
+      "value": "Christmas"
+    },
+    {
+      "name": "skin_christmas_desc",
+      "value": "Pine green night · lights & snow"
+    },
+    {
+      "name": "skin_halloween",
+      "value": "Halloween"
+    },
+    {
+      "name": "skin_halloween_desc",
+      "value": "Pumpkin night · bats & moon"
+    },
+    {
+      "name": "skin_mid_autumn",
+      "value": "Mid-Autumn"
+    },
+    {
+      "name": "skin_mid_autumn_desc",
+      "value": "Moonlight · sky lanterns"
+    },
+    {
+      "name": "skin_qixi",
+      "value": "Qixi"
+    },
+    {
+      "name": "skin_qixi_desc",
+      "value": "Starry bridge · magpie sky"
+    },
+    {
+      "name": "skin_duanwu",
+      "value": "Dragon Boat"
+    },
+    {
+      "name": "skin_duanwu_desc",
+      "value": "Bamboo green · zongzi"
     }
   ]
 }

@@ -64,7 +64,8 @@
   coinInfo
   userInfo
 
-# rawfile 配置（play_tabs.json / theme_palette.json 的解析目标字段）
+# rawfile 配置（play_tabs.json / theme_palette.json / skin_palettes.json 的解析目标字段；
+# 皮肤 id 键经 Record 动态下标访问，不受属性混淆影响，无需列出）
 -keep-property-name
   tabs
   page

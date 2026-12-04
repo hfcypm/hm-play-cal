@@ -27,6 +27,8 @@ struct PlayHM {
   @State tabs: TabItem[] = [];
   //主题订阅：深浅色切换时底栏调色板 + 状态栏同步刷新
   @StorageProp('themeIsDark') @Watch('onThemeChange') isDark: boolean = false;
+  //主题/皮肤发布计数：切皮肤深浅不变时 themeIsDark 不动，@Watch 驱动状态栏跟随新调色板刷新
+  @StorageProp('paletteEpoch') @Watch('onPaletteChange') paletteEpoch: number = 0;
   //系统深色监听（跟随系统模式喂 ThemeManager）
   darkListener: mediaquery.MediaQueryListener | null = null;
 
@@ -48,6 +50,11 @@ struct PlayHM {
 
   //主题切换回调：状态栏跟随新调色板刷新（页面调色板经 @StorageProp 自动刷新）
   onThemeChange(): void {
+    setStatusBar(this.getUIContext(), this.pal().statusBarBg, this.pal().statusBarContent);
+  }
+
+  //皮肤/主题发布回调：与 onThemeChange 同动作（状态栏跟随生效调色板，含皮肤 statusBarBg 跟随）
+  onPaletteChange(): void {
     setStatusBar(this.getUIContext(), this.pal().statusBarBg, this.pal().statusBarContent);
   }
 
@@ -185,6 +192,8 @@ struct PlayHM {
   }
 
   pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
+    //读取发布计数建立渲染依赖：主题/皮肤切换发布后（epoch+1）本组件重新取色
+    const revision: number = this.paletteEpoch;
+    return revision >= 0 && this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
