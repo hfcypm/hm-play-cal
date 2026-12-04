@@ -96,10 +96,10 @@ export struct PowerWebView {
           }
         })
         //导航 scheme 白名单：仅放行 http/https，拦截 file:/javascript:/data: 等危险跳转
-        //（返回 true = 拦截本次导航。域名级白名单会断掉外链文章正文，故只做 scheme 级收口；
-        //叠加 fileAccess(false) 后，文件系统路径彻底不可达）
-        .onOverrideUrlLoading((event: OnOverrideUrlLoadingEvent) => {
-          const url: string = event.url;
+        //（回调参数为 WebResourceRequest，返回 true = 中止本次加载。域名级白名单会断掉
+        //外链文章正文，故只做 scheme 级收口；叠加 fileAccess(false) 后文件系统路径彻底不可达）
+        .onOverrideUrlLoading((request: WebResourceRequest) => {
+          const url: string = request.getRequestUrl();
           return !(url.startsWith('http://') || url.startsWith('https://'));
         })
         //主文档加载完成：播种分母（px≈vp 一级近似），顶起手第一甩也有分母可驱动

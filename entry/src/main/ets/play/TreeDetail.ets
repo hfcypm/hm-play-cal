@@ -122,8 +122,9 @@ struct TreeDetail {
     })
     .onReady((ctx: NavDestinationContext) => {
       this.navPathStack = ctx.pathStack;
-      //参数防御：instanceof 收窄，异常跳转无参/错参时保持空目录兜底态，不崩溃
-      const param: Object = ctx.pathInfo.param;
+      //参数防御：pathInfo.param 为 unknown，先 as 目标类型再 instanceof 收窄；
+      //异常跳转无参/错参时收窄失败，保持空目录兜底态，不崩溃
+      const param: TreeDetailParam = ctx.pathInfo.param as TreeDetailParam;
       if (param instanceof TreeDetailParam) {
         this.chapterName = param.chapter.name;
         this.sections = param.chapter.sections;

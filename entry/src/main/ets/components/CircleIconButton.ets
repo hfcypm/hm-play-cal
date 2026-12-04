@@ -6,8 +6,8 @@ import { ThemeManager, ThemePalette } from '../common/ThemeManager';
  */
 @Component
 export struct CircleIconButton {
-  //图标资源（单色 SVG，经 fillColor 染色）
-  icon: Resource;
+  //图标资源（单色 SVG，经 fillColor 染色）：使用方必传，默认空串仅作编译期兜底
+  icon: ResourceStr = '';
   //点击动作
   onCircleClick: () => void = () => {
   };

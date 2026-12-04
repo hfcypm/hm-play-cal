@@ -30,8 +30,9 @@
 实例方法：get / getForObject / post / postFormForObject）、`Interceptor` / `Chain` / `HttpRequest` /
 `HttpResponse`、`HttpError` / `HttpErrorKind`、`LoggingInterceptor` / `RetryInterceptor`。
 
-> `entry/BuildProfile.ets` 由 hvigor 在每次构建时自动生成于模块根目录（已 gitignore），
-> `common/AppConfig.ets` 依赖它读取构建模式（debug/release）自动开关网络日志，无需手工创建。
+> `common/AppConfig.ets` 的网络日志开关在运行时按当前包**签名类型**自动判定
+> （bundleManager `appProvisionType`：debug 签名=开，release/distribution 签名=关），
+> 不依赖构建产物生成，无需任何手工配置。
 
 ## 架构
 
@@ -59,7 +60,7 @@ entry/src/main/ets/
 │   ├── BannerRepository / Article / Banner / WanResult ...
 │   └── project/  tree/  user/          # 各业务域仓库与 DTO
 └── common/                # 基础设施
-    ├── AppConfig          # 环境配置收口：baseUrl/超时/重试；日志开关自动跟随构建模式
+    ├── AppConfig          # 环境配置收口：baseUrl/超时/重试；日志开关按包签名类型自动判定
     ├── ApiClient          # wanClient 单例（拦截器链：cookie → 日志(debug) → 重试）
     ├── CookieInterceptor / CookieMerger  # cookie 接管：拦截器 + 合并/过期纯函数（可单测）
     ├── Prefs              # Preferences 封装（init 后同步取值，失败降级默认值）
@@ -91,7 +92,8 @@ tools/
 - **错误展示**：列表类错误统一走 `errorDisplayText`（多语言通用文案 + 日志留痕）；
   登录/注册保留服务端 `errorMsg` toast（对用户有具体业务含义）。
 - **日志安全**：网络请求日志（可能含 cookie 头）由 `AppConfig.NETWORK_LOG_ENABLED` 控制，
-  自动跟随构建模式——debug 开、release 关，发布产物天然不带请求日志。
+  类加载期按包签名类型（bundleManager `appProvisionType`）同步判定——debug 签名开、
+  release/distribution 签名关，发布产物天然不带请求日志，杜绝"发版前忘记手动关"。
 - **WebView 加固**：`fileAccess(false)`（文章网页无 file:// 正当用途）；导航 scheme 白名单
   仅放行 http/https；`mixedMode(Compatible)` 为老图床兼容性保留（安全权衡已注释说明）。
 - **数据备份**：`allowToBackupRestore: false`——Preferences 内含登录 cookie，不随系统备份迁移。
@@ -137,7 +139,7 @@ play_tabs 页签配置完整、已删模块死引用。已接入 GitHub Actions�
    `build-profile.json5` release 段 `obfuscation.enable` 置 true → 保留 nameCache 供后续构建复用 →
    真机回归（登录态持久化依赖 JSON 字段名不变，keep 规则已备好）；
 5. **隐私合规**：隐私政策文档 + AGC 隐私标签声明（含 INTERNET 权限用途说明）；
-6. **日志**：release 构建自动关闭网络日志（BuildProfile 机制），确认无手工常开的日志；
+6. **日志**：发布包网络日志由签名检测自动关闭（release/distribution 签名），确认无其它手工常开的日志；
 7. 占位功能（原"公众号"页已摘除）不带上架；恢复方法见下节"新增底 tab"。
 
 ## 开发约定
@@ -145,7 +147,7 @@ play_tabs 页签配置完整、已删模块死引用。已接入 GitHub Actions�
 - **新增页面路由**：`router_map.json` 加一条 + `common/Routes.ets` 加一个常量，页面内禁止裸写路由名字符串。
 - **新增底 tab**：`rawfile/play_tabs.json` 加一条 + `media` 放单色 SVG + `PlayTabConfig` 两个注册表各加一行
   + `PlayHM.TabPageBuild` 加分支（`tools/repo_check.py` 会校验四者齐备）。
-- **网络配置**：baseUrl/超时/重试只改 `common/AppConfig.ets`；日志开关自动跟随构建模式，勿手工常开。
+- **网络配置**：baseUrl/超时/重试只改 `common/AppConfig.ets`；日志开关按包签名自动判定，勿手工常开。
 - **分页列表**：复用 `PagedBuffer` + `GenerationGuard` + `ListStateViews` 模式，不要新造轮子。
 - **UI 模型转换**：DTO → UI 模型的转换只发生在 data 层（如 `ArticleMapper.mapArticle`）。
 - **JSON 映射类**：新增按名映射的 DTO/持久化模型时，同步在 `obfuscation-rules.txt` 补 keep-property-name。
