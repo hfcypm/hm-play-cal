@@ -42,6 +42,9 @@ export struct PowerWebView {
   onTitleChange?: (title: string) => void;
   //主题订阅：进度条/错误覆盖层配色随深浅色切换
   @StorageProp('themeIsDark') isDark: boolean = false;
+  //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
+  //保证切皮肤（深浅不变）时本组件也即时重着色
+  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
 
   aboutToDisappear(): void {
     //组件销毁清理：取消待执行的停滚隐藏任务，避免销毁后回调触发
@@ -244,7 +247,9 @@ export struct PowerWebView {
   }
 
   pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
+    //读取发布计数建立渲染依赖：主题/皮肤切换发布后（epoch+1）本组件重新取色
+    const revision: number = this.paletteEpoch;
+    return revision >= 0 && this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
 

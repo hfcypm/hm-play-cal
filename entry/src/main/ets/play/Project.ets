@@ -22,6 +22,9 @@ export struct Project {
   navPathStack: NavPathStack = new NavPathStack();
   //主题订阅：页面渐变随深浅色切换
   @StorageProp('themeIsDark') isDark: boolean = false;
+  //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
+  //保证切皮肤（深浅不变）时本组件也即时重着色
+  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
 
   aboutToAppear(): void {
     this.vm.loadTabs();
@@ -42,7 +45,9 @@ export struct Project {
   }
 
   pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
+    //读取发布计数建立渲染依赖：主题/皮肤切换发布后（epoch+1）本组件重新取色
+    const revision: number = this.paletteEpoch;
+    return revision >= 0 && this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
 
@@ -59,6 +64,9 @@ struct ProjectTabBar {
   scroller: Scroller = new Scroller();
   //主题订阅：胶囊配色随深浅色切换
   @StorageProp('themeIsDark') isDark: boolean = false;
+  //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
+  //保证切皮肤（深浅不变）时本组件也即时重着色
+  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
 
   build() {
     List({ space: 8, scroller: this.scroller }) {
@@ -93,7 +101,9 @@ struct ProjectTabBar {
   }
 
   pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
+    //读取发布计数建立渲染依赖：主题/皮肤切换发布后（epoch+1）本组件重新取色
+    const revision: number = this.paletteEpoch;
+    return revision >= 0 && this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
 
@@ -189,6 +199,9 @@ struct ProjectItemView {
   @ObjectLink item: ProjectItem;
   //主题订阅：卡片配色/文字色随深浅色切换
   @StorageProp('themeIsDark') isDark: boolean = false;
+  //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
+  //保证切皮肤（深浅不变）时本组件也即时重着色
+  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
 
   build() {
     Row({ space: 10 }) {
@@ -241,6 +254,8 @@ struct ProjectItemView {
   }
 
   pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
+    //读取发布计数建立渲染依赖：主题/皮肤切换发布后（epoch+1）本组件重新取色
+    const revision: number = this.paletteEpoch;
+    return revision >= 0 && this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
