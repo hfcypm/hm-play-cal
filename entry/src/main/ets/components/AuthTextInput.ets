@@ -9,8 +9,8 @@ import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 export struct AuthTextInput {
   //输入内容：与宿主页面 @State 双向绑定
   @Link text: string;
-  //占位文案
-  placeholder: Resource;
+  //占位文案：使用方必传，默认空串仅作编译期兜底
+  placeholder: ResourceStr = '';
   //是否密码输入
   isPassword: boolean = false;
   //主题订阅：文字/占位/底色随深浅色切换

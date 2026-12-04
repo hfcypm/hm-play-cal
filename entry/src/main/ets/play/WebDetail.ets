@@ -105,8 +105,9 @@ struct WebDetail {
     })
     .onReady((ctx: NavDestinationContext) => {
       this.navPathStack = ctx.pathStack;
-      //参数防御：instanceof 收窄，异常跳转无参/错参时保持空地址（内容区留白），不崩溃
-      const param: Object = ctx.pathInfo.param;
+      //参数防御：pathInfo.param 为 unknown，先 as 目标类型再 instanceof 收窄；
+      //异常跳转无参/错参时收窄失败，保持空地址（内容区留白），不崩溃
+      const param: WebDetailParam = ctx.pathInfo.param as WebDetailParam;
       if (param instanceof WebDetailParam) {
         this.pageUrl = param.url;
         this.pageTitle = param.title;
