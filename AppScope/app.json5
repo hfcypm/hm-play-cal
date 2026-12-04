@@ -2,7 +2,9 @@
   "app": {
     "bundleName": "com.example.calculator",
     "vendor": "example",
-    "versionCode": 1000000,
+    //versionCode：整数、严格递增（AGC 上架硬性要求），每次提审/发布 +1，禁止复用旧值
+    "versionCode": 1,
+    //versionName：语义化版本 主.次.修订（用户可见），与 git tag 对应
     "versionName": "1.0.0",
     "buildVersion": "1",
     "icon": "$media:layered_image",

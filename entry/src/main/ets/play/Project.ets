@@ -197,6 +197,8 @@ struct ProjectItemView {
         .height(72)
         .borderRadius(10)
         .objectFit(ImageFit.Cover)
+        //加载期占位图：弱网不闪底色
+        .alt($r('app.media.img_placeholder'))
         .backgroundColor(this.isDark ? 'rgba(255,255,255,0.08)' : '#E8ECF2');
       Column({ space: 5 }) {
         Text(this.item.title)

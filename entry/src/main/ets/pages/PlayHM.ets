@@ -1,6 +1,5 @@
 import { HomePage } from '../play/HomePage';
 import { Mine } from '../play/Mine';
-import { Official } from '../play/Official';
 import { Project } from '../play/Project';
 import { System } from '../play/System';
 import { curves, mediaquery } from '@kit.ArkUI';
@@ -101,8 +100,6 @@ struct PlayHM {
       HomePage({ navPathStack: this.navPathStack });
     } else if (this.tabPage(index) === 'project') {
       Project({ navPathStack: this.navPathStack });
-    } else if (this.tabPage(index) === 'official') {
-      Official();
     } else if (this.tabPage(index) === 'system') {
       System({ navPathStack: this.navPathStack });
     } else if (this.tabPage(index) === 'mine') {

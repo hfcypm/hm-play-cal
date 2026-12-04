@@ -9,10 +9,6 @@
       "value": "Projects"
     },
     {
-      "name": "tab_official",
-      "value": "Accounts"
-    },
-    {
       "name": "tab_system",
       "value": "System"
     },
@@ -219,10 +215,6 @@
     {
       "name": "web_retry",
       "value": "Reload"
-    },
-    {
-      "name": "official_title",
-      "value": "Official Accounts"
     }
   ]
 }

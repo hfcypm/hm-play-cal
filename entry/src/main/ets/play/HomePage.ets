@@ -151,6 +151,8 @@ struct BannerSwiper {
             .height('100%')
             .objectFit(ImageFit.Cover)
             .borderRadius(8)
+            //加载期占位图：弱网不闪白底，观感与失败态统一
+            .alt($r('app.media.img_placeholder'))
             .backgroundColor('#EEEEEE');
           //底部标题遮罩：透明→深色渐变（photo scrim），不依赖图片明暗，浅色图也托得住白字
           //弃用固定半透明玻璃条：磨砂在浅色图上整体偏亮，白字对比度不足

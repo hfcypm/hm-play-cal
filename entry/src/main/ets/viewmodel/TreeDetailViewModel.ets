@@ -2,6 +2,7 @@ import { treeRepo } from '../data/tree/TreeRepository';
 import { Article } from '../data/Article';
 import { PageBatch } from '../common/PagedBuffer';
 import { errorDisplayText } from '../common/ErrorText';
+import { GenerationGuard } from '../common/GenerationGuard';
 import { DataChangeNotifier } from './DataChangeNotifier';
 
 /**
@@ -22,8 +23,8 @@ export class TreeDetailViewModel implements IDataSource {
   private nextPage: number = 0;
   //IDataSource 监听器与变化通知
   private notifier: DataChangeNotifier = new DataChangeNotifier();
-  //操作代际：每次 refresh +1，旧代际的迟到响应按此丢弃
-  private generation: number = 0;
+  //操作代际守卫：refresh 递增代际，旧代际的迟到响应按此丢弃（纯逻辑可单测）
+  private guard: GenerationGuard = new GenerationGuard();
   //refresh 进行中：期间拒绝 loadMore 交错
   private refreshInFlight: boolean = false;
 
@@ -33,14 +34,13 @@ export class TreeDetailViewModel implements IDataSource {
   }
 
   async refresh(): Promise<void> {
-    this.generation++;
-    const generation: number = this.generation;
+    const generation: number = this.guard.begin();
     this.refreshInFlight = true;
     this.errorMsg = '';
     try {
       const batch: PageBatch<Article> = await treeRepo.getArticles(this.cid, 0);
       //期间发生了更新的操作：本响应已过期，丢弃
-      if (generation !== this.generation) {
+      if (this.guard.isStale(generation)) {
         return;
       }
       this.items = batch.items;
@@ -49,7 +49,7 @@ export class TreeDetailViewModel implements IDataSource {
       this.nextPage = 1;
       this.notifier.reload();
     } catch (error) {
-      if (generation !== this.generation) {
+      if (this.guard.isStale(generation)) {
         return;
       }
       this.errorMsg = errorDisplayText(error);
@@ -64,11 +64,11 @@ export class TreeDetailViewModel implements IDataSource {
       return;
     }
     this.loadingMore = true;
-    const generation: number = this.generation;
+    const generation: number = this.guard.current();
     try {
       const batch: PageBatch<Article> = await treeRepo.getArticles(this.cid, this.nextPage);
       //期间发生了 refresh：items 已被整表替换，追加会串数据，丢弃
-      if (generation !== this.generation) {
+      if (this.guard.isStale(generation)) {
         return;
       }
       //尾部追加 + onDataAdd 逐项通知：LazyForEach 只创建新增行，已滑出的行不重建

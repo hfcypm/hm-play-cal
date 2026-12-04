@@ -21,10 +21,6 @@
       "value": "项目"
     },
     {
-      "name": "tab_official",
-      "value": "公众号"
-    },
-    {
       "name": "tab_system",
       "value": "体系"
     },
@@ -219,10 +215,6 @@
     {
       "name": "web_retry",
       "value": "重新加载"
-    },
-    {
-      "name": "official_title",
-      "value": "公众号"
     }
   ]
 }

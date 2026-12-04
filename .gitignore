@@ -12,3 +12,4 @@ Q/node_modules
 .codegenie
 /.cache
 .deveco
+/entry/BuildProfile.ets

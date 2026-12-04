@@ -3,6 +3,7 @@ import { ProjectTab } from '../data/project/ProjectTab';
 import { ProjectItem } from '../data/project/ProjectItem';
 import { PageBatch } from '../common/PagedBuffer';
 import { errorDisplayText } from '../common/ErrorText';
+import { GenerationGuard } from '../common/GenerationGuard';
 import { DataChangeNotifier } from './DataChangeNotifier';
 
 /**
@@ -27,8 +28,8 @@ export class ProjectViewModel implements IDataSource {
   private nextPage: number = 1;
   //IDataSource 监听器与变化通知
   private notifier: DataChangeNotifier = new DataChangeNotifier();
-  //操作代际：每次 refresh +1，旧代际的迟到响应按此丢弃
-  private generation: number = 0;
+  //操作代际守卫：refresh 递增代际，旧代际的迟到响应按此丢弃（纯逻辑可单测）
+  private guard: GenerationGuard = new GenerationGuard();
   //refresh 进行中：期间拒绝 loadMore 交错
   private refreshInFlight: boolean = false;
 
@@ -58,15 +59,14 @@ export class ProjectViewModel implements IDataSource {
   }
 
   async refresh(): Promise<void> {
-    this.generation++;
-    const generation: number = this.generation;
+    const generation: number = this.guard.begin();
     this.refreshInFlight = true;
     this.errorMsg = '';
     const cid: number = this.selectedCid;
     try {
       const batch: PageBatch<ProjectItem> = await projectRepo.getProjects(cid, 1);
       //竞态守卫：已切走分类或已被更新操作覆盖的迟到响应直接丢弃
-      if (generation !== this.generation || this.selectedCid !== cid) {
+      if (this.guard.isStale(generation) || this.selectedCid !== cid) {
         return;
       }
       this.items = batch.items;
@@ -75,7 +75,7 @@ export class ProjectViewModel implements IDataSource {
       this.nextPage = 2;
       this.notifier.reload();
     } catch (error) {
-      if (generation !== this.generation || this.selectedCid !== cid) {
+      if (this.guard.isStale(generation) || this.selectedCid !== cid) {
         return;
       }
       this.errorMsg = errorDisplayText(error);
@@ -91,11 +91,11 @@ export class ProjectViewModel implements IDataSource {
     }
     this.loadingMore = true;
     const cid: number = this.selectedCid;
-    const generation: number = this.generation;
+    const generation: number = this.guard.current();
     try {
       const batch: PageBatch<ProjectItem> = await projectRepo.getProjects(cid, this.nextPage);
       //竞态守卫：切分类/刷新期间到达的迟到响应直接丢弃
-      if (generation !== this.generation || this.selectedCid !== cid) {
+      if (this.guard.isStale(generation) || this.selectedCid !== cid) {
         return;
       }
       //尾部追加 + onDataAdd 逐项通知：LazyForEach 只创建新增行，已滑出的行不重建

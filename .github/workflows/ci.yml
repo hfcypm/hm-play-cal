@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  # 仓库一致性自检：纯 Python，无需 HarmonyOS SDK，任何 runner 可跑
+  # 覆盖：字符串资源对齐 / 路由表与常量对应 / import 可解析 / 页签配置完整 / 死引用
+  repo-consistency:
+    name: 仓库一致性检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run repo_check
+        run: python3 tools/repo_check.py
+
+  # ============ 完整构建 / 单测 / 代码检查（需 HarmonyOS 工具链） ============
+  # 前置条件：
+  #   1. 按 README「构建前置条件」准备 network.har；
+  #   2. 自托管 runner 安装 DevEco command-line-tools（hvigorw / codelinter / ohpm 可用）。
+  # 公网标准 runner 无 HarmonyOS SDK，以下作业保持注释，接入自托管 runner 后取消注释：
+  #
+  # harmonyos-build-test:
+  #   name: 构建与测试（self-hosted）
+  #   runs-on: [self-hosted, harmonyos]
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: 安装依赖
+  #       run: ohpm install --all
+  #     - name: 代码检查（规则见 code-linter.json5）
+  #       run: codelinter ./ --format json -o codelinter-report.json || true
+  #     - name: 本地单元测试（entry/src/test）
+  #       run: hvigorw test --mode module -p module=entry@default -p buildMode=test --no-daemon
+  #     - name: 构建 Hap
+  #       run: hvigorw assembleHap --mode module -p product=default --no-daemon

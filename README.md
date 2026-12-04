@@ -8,7 +8,7 @@
 - 网络层：自研 `network` HAR（HttpClient + 拦截器链：cookie 注入、日志、重试）
 - 状态管理：ArkUI V1（`@State` / `@ObjectLink` / `@Observed` / `@StorageProp`）
 - 存储：`@kit.ArkData` Preferences（`main_store` 单实例，封装见 `common/Prefs.ets`）
-- 测试：`@ohos/hypium` 本地单元测试
+- 测试：`@ohos/hypium` 本地单元测试 + `tools/repo_check.py` 仓库一致性自检
 
 ## ⚠️ 构建前置条件：network HAR 依赖
 
@@ -28,7 +28,10 @@
 `network` 模块对外 API 面（本仓库实际用到的）：
 `HttpClient`（builder：setBaseUrl / setConnectTimeout / setReadTimeout / addInterceptor / build，
 实例方法：get / getForObject / post / postFormForObject）、`Interceptor` / `Chain` / `HttpRequest` /
-`HttpResponse`、`HttpError` / `HttpErrorKind`、`LoggingInterceptor` / `RetryInterceptor` / `HeaderInterceptor`。
+`HttpResponse`、`HttpError` / `HttpErrorKind`、`LoggingInterceptor` / `RetryInterceptor`。
+
+> `entry/BuildProfile.ets` 由 hvigor 在每次构建时自动生成于模块根目录（已 gitignore），
+> `common/AppConfig.ets` 依赖它读取构建模式（debug/release）自动开关网络日志，无需手工创建。
 
 ## 架构
 
@@ -40,46 +43,58 @@ entry/src/main/ets/
 ├── pages/
 │   └── PlayHM.ets         # 唯一 @Entry 页面：Navigation + Tabs + 悬浮胶囊底栏
 ├── play/                  # 各 tab 页面与 NavDestination 二级页
-│   ├── HomePage / Project / System / Mine / Official   # 五个 tab 页
-│   ├── TreeDetail / WebDetail / WanLogin / WanRegister # 二级页（router_map 注册）
+│   ├── HomePage / Project / System / Mine   # 四个 tab 页
+│   └── TreeDetail / WebDetail / WanLogin / WanRegister  # 二级页（router_map 注册）
 ├── components/            # 跨页面复用组件
-│   ├── ListStateViews     # 列表加载态/错误态/footer 三态槽位/底部留白（四列表页共用）
+│   ├── ListStateViews     # 列表加载态/错误态/footer 三态槽位/底部留白（各列表页共用）
 │   ├── ArticleCard        # 文章卡片（首页与体系详情共用）
 │   ├── CircleIconButton   # 玻璃圆形图标按钮（各二级页顶栏共用）
 │   ├── AuthTextInput      # 登录/注册表单输入框
-│   ├── PowerWebView       # Web 容器：进度条/自绘滚动条/错误重试
+│   ├── PowerWebView       # Web 容器：进度条/自绘滚动条/错误重试/安全加固
 │   └── ScrollBarIndicatorView
-├── viewmodel/             # @Observed VM：分页游标、竞态守卫（generation）、IDataSource
+├── viewmodel/             # @Observed VM：分页游标、竞态守卫、IDataSource
 │   └── DataChangeNotifier # LazyForEach 监听器注册与变化通知（组合复用）
 ├── data/                  # 仓库层：DTO → UI 模型转换唯一发生地，业务失败抛 HttpError
-│   ├── ArticleLoader / ArticleMapper   # 首页文章取页器 + 共享转换器（分页缓冲在 common/PagedBuffer）
+│   ├── ArticleLoader / ArticleMapper   # 首页文章取页器 + 共享转换器
 │   ├── BannerRepository / Article / Banner / WanResult ...
-│   ├── project/  Tree/  user/          # 各业务域仓库与 DTO
+│   └── project/  tree/  user/          # 各业务域仓库与 DTO
 └── common/                # 基础设施
-    ├── AppConfig          # 环境配置收口：baseUrl/超时/重试/日志开关（发版前关日志！）
-    ├── ApiClient          # wanClient 单例（拦截器链：cookie → 日志(可关) → 重试）
-    ├── CookieInterceptor / CookieMerger  # cookie 接管：拦截器 + 可单测的合并纯函数
+    ├── AppConfig          # 环境配置收口：baseUrl/超时/重试；日志开关自动跟随构建模式
+    ├── ApiClient          # wanClient 单例（拦截器链：cookie → 日志(debug) → 重试）
+    ├── CookieInterceptor / CookieMerger  # cookie 接管：拦截器 + 合并/过期纯函数（可单测）
     ├── Prefs              # Preferences 封装（init 后同步取值，失败降级默认值）
-    ├── ThemeManager       # 三态主题（跟随系统/浅色/深色）+ rawfile 调色板 + AppStorage 发布
+    ├── ThemeManager       # 三态主题 + rawfile 调色板 + AppStorage 发布
     ├── UserManager        # 登录态唯一事实来源：restore/login/register/logout → AppStorage 发布
     ├── PlayTabConfig      # rawfile/play_tabs.json 驱动的页签配置
     ├── PagedBuffer        # 通用分页缓冲器（泛型纯逻辑，取页器注入，可单测）
+    ├── GenerationGuard    # 请求代际守卫（纯逻辑，refresh/loadMore 竞态丢弃，可单测）
     ├── Routes             # 路由名注册表（与 router_map.json 对应，杜绝散字面量）
     ├── Dimens             # 全局尺寸常量（底栏/footer 高度等跨页耦合值）
     ├── ErrorText          # 错误展示文案收口：详情进日志，界面展示多语言通用文案
-    └── StatusBarUtil / NoopInterceptor
+    ├── NoopInterceptor    # 日志关闭时的拦截器占位（保持链结构一致）
+    └── StatusBarUtil
+tools/
+└── repo_check.py          # 仓库一致性自检（无需 SDK，CI 直接可跑）
 ```
 
 ### 关键机制
 
 - **登录态**：`UserManager` 单例是唯一事实来源；登录后发布 AppStorage（`wanLogged`/`wanUser`），
-  Mine 页 `@StorageProp` 订阅即时刷新；cookie 由 `CookieInterceptor` 接管（logout 响应置空值自动清理）。
-- **竞态守卫**：所有分页 VM 持有 `generation` 代际计数——`refresh` 使代际 +1，交错的旧代际
-  迟到响应（loadMore/refresh）一律丢弃；分页缓冲器为各 VM 独占实例，不跨列表共享。
-- **主题**：三态模式持久化于 Preferences；调色板启动时从 `rawfile/theme_palette.json` 装载
-  （缺失字段逐级回落内置默认）；`isDark` 经 AppStorage（`themeIsDark`）发布，组件 `@StorageProp` 订阅。
+  Mine 页 `@StorageProp` 订阅即时刷新。
+- **cookie 生命周期**：持久化为 JSON 记录 `{name:{value,expiresAt}}`（兼容旧版明文自动迁移）；
+  支持 `Max-Age`/`Expires` 过期属性，读取与合并两侧都过滤过期条目；logout 置空值/Max-Age=0 自动删除；
+  合并经串行队列执行，杜绝并发读改写丢失更新。
+- **竞态守卫**：分页 VM 用 `GenerationGuard`（代际）+ `refreshInFlight`——refresh 使代际 +1，
+  交错的旧代际迟到响应一律丢弃；分页缓冲器为各 VM 独占实例，不跨列表共享。
+- **主题**：三态模式持久化；调色板启动时从 `rawfile/theme_palette.json` 装载（缺失字段逐级回落内置默认）；
+  `isDark` 经 AppStorage 发布，组件 `@StorageProp` 订阅。
 - **错误展示**：列表类错误统一走 `errorDisplayText`（多语言通用文案 + 日志留痕）；
   登录/注册保留服务端 `errorMsg` toast（对用户有具体业务含义）。
+- **日志安全**：网络请求日志（可能含 cookie 头）由 `AppConfig.NETWORK_LOG_ENABLED` 控制，
+  自动跟随构建模式——debug 开、release 关，发布产物天然不带请求日志。
+- **WebView 加固**：`fileAccess(false)`（文章网页无 file:// 正当用途）；导航 scheme 白名单
+  仅放行 http/https；`mixedMode(Compatible)` 为老图床兼容性保留（安全权衡已注释说明）。
+- **数据备份**：`allowToBackupRestore: false`——Preferences 内含登录 cookie，不随系统备份迁移。
 
 ## 构建与运行
 
@@ -91,28 +106,58 @@ entry/src/main/ets/
 
 ## 测试
 
-本地单元测试（纯逻辑，无需设备）：`entry/src/test/`
+**本地单元测试**（纯逻辑，无需设备）：`entry/src/test/`
 
-- `CookieMerger.test`：set-cookie 合并语义（覆盖/删除/畸形行/序列化）
+- `CookieMerger.test`：set-cookie 合并语义 + 过期生命周期（Max-Age/Expires）+ 旧格式迁移
 - `UserModel.test`：User JSON 往返、防御性反序列化、DTO 扁平化
 - `PagedBuffer.test`：分页缓冲器跨页补拉、到底封口、空页防御、reset
+- `GenerationGuard.test`：refresh/loadMore 交错的代际丢弃不变量
 
-运行方式：DevEco Studio 中右键 `entry/src/test` → `Run Tests`，
-或 hvigor 命令 `hvigorw test`。VM 竞态守卫与 UI 交互逻辑需真机/模拟器手动验证
-（`entry/src/ohosTest/` 预留仪器化测试）。
+运行方式：DevEco Studio 中右键 `entry/src/test` → `Run Tests`。
+VM 交互级与 UI 流程测试需仪器化执行（`entry/src/ohosTest/`），当前预留未编写。
+
+**仓库一致性自检**（无需 SDK，任何环境可跑）：
+
+```bash
+python3 tools/repo_check.py
+```
+
+覆盖：字符串资源 base/en_US 对齐、router_map ↔ Routes 常量对应、相对 import 可解析、
+play_tabs 页签配置完整、已删模块死引用。已接入 GitHub Actions（`.github/workflows/ci.yml`）；
+完整构建/单测/代码检查需自托管 runner 装 DevEco command-line-tools，工作流中已留注释骨架。
+
+## 发版清单（Release Checklist）
+
+上架前逐项确认：
+
+1. **network HAR** 按"构建前置条件"收编，仓库自包含可构建；
+2. **签名**：配置 release 证书与 profile（不入库）；
+3. **版本**：`versionCode` +1（严格递增）、`versionName` 语义化版本、打 git tag；
+4. **混淆**：按 `entry/obfuscation-rules.txt` 头部清单操作——
+   `build-profile.json5` release 段 `obfuscation.enable` 置 true → 保留 nameCache 供后续构建复用 →
+   真机回归（登录态持久化依赖 JSON 字段名不变，keep 规则已备好）；
+5. **隐私合规**：隐私政策文档 + AGC 隐私标签声明（含 INTERNET 权限用途说明）；
+6. **日志**：release 构建自动关闭网络日志（BuildProfile 机制），确认无手工常开的日志；
+7. 占位功能（原"公众号"页已摘除）不带上架；恢复方法见下节"新增底 tab"。
 
 ## 开发约定
 
 - **新增页面路由**：`router_map.json` 加一条 + `common/Routes.ets` 加一个常量，页面内禁止裸写路由名字符串。
-- **新增底 tab**：`rawfile/play_tabs.json` 加一条 + `media` 放单色 SVG + `PlayTabConfig` 两个注册表各加一行 + `PlayHM.TabPageBuild` 加分支。
-- **网络配置**：baseUrl/超时/重试只改 `common/AppConfig.ets`；**发版前 `NETWORK_LOG_ENABLED` 必须置 false**（日志可能含 cookie）。
-- **分页列表**：复用 `PagedBuffer` + `ListStateViews` + VM 的 generation 守卫模式，不要新造轮子。
+- **新增底 tab**：`rawfile/play_tabs.json` 加一条 + `media` 放单色 SVG + `PlayTabConfig` 两个注册表各加一行
+  + `PlayHM.TabPageBuild` 加分支（`tools/repo_check.py` 会校验四者齐备）。
+- **网络配置**：baseUrl/超时/重试只改 `common/AppConfig.ets`；日志开关自动跟随构建模式，勿手工常开。
+- **分页列表**：复用 `PagedBuffer` + `GenerationGuard` + `ListStateViews` 模式，不要新造轮子。
 - **UI 模型转换**：DTO → UI 模型的转换只发生在 data 层（如 `ArticleMapper.mapArticle`）。
+- **JSON 映射类**：新增按名映射的 DTO/持久化模型时，同步在 `obfuscation-rules.txt` 补 keep-property-name。
 - 修改代码后无需执行 `devecocli build` 重新构建验证，除非明确要求构建/运行（见 AGENTS.md）。
 
 ## 已知限制 / 待办
 
-- `Official`（公众号）页为占位实现；
 - `network` HAR 未收进仓库（见"构建前置条件"）；
-- 数据层兜底文案（如"匿名作者"）与部分服务端错误信息仍为中文，未全量 i18n；
-- WebView 对任意文章外链开放 `fileAccess`/混合内容，如需收紧可在 `PowerWebView` 按域名白名单处理。
+- 图片仅有加载占位（`.alt`），无磁盘缓存与请求取消（需评估 ImageKnife 类库或 network 库扩展 abort 能力）；
+- 无崩溃上报/APM（建议接 AGC Crash 服务）、无隐私政策文档；
+- 数据层兜底文案（如"匿名作者"）与登录 toast 直显的服务端 errorMsg 仍为中文，未全量 i18n；
+- VM 交互级/UI 流程级测试未覆盖（需 ohosTest 仪器化）；
+- 状态管理为 V1（@Observed/@StorageProp），新特性可评估 V2（@ObservedV2/@Trace）迁移；
+- 单 HAP 全量业务，业务线增多时按 feature 拆 HAR/HSP 模块；
+- WebView 仅做 scheme 级收口（域名级白名单会断外链文章正文，按需评估）。
