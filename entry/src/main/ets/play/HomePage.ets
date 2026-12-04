@@ -1,19 +1,22 @@
-import { Article } from '../data/Article';
 import { Banner } from '../data/Banner';
 import { HomeItem } from '../data/home/HomeItem';
 import { BannerItem } from '../data/home/BannerItem';
 import { ArticleItem } from '../data/home/ArticleItem';
 import { HomeViewModel } from '../viewmodel/HomeViewModel';
 import { WebDetailParam } from './WebDetail';
+import { Routes } from '../common/Routes';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
+import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
+  from '../components/ListStateViews';
+import { ArticleCard } from '../components/ArticleCard';
 
 /**
  * 首页（博文 tab）：banner + 文章多类型单列表
  * HomePage：页面壳——持有 VM、生命周期触发，转发导航栈给 HomeView
  * HomeView：@ObjectLink 观察 VM 属性级变化（items/loadingMore/hasMore），Refresh + List 主体
  * 列表用 LazyForEach：VM 自身实现 IDataSource，按可视区懒创建/回收行组件，长列表省内存
- * BannerSwiper / ArticleItemView：列表项子组件，类型分发后各管各的渲染
- * 文章卡片点击 → pushPath WebDetail（携带链接 + 标题）
+ * 加载/错误态与 footer 槽位用 ListStateViews 公共组件（四列表页共用）；
+ * 文章卡片用 ArticleCard 公共组件（与体系详情共用），点击 → pushPath WebDetail
  */
 @Component
 export struct HomePage {
@@ -43,17 +46,22 @@ struct HomeView {
   @State isRefreshing: boolean = false;
   //banner 是否可见：驱动 Swiper.autoPlay，滑出停止轮播、回到顶部恢复
   @State bannerVisible: boolean = true;
-  //主题订阅：页面渐变/卡片配色随深浅色切换
+  //主题订阅：页面渐变配色随深浅色切换
   @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     Column() {
       if (this.vm.items.length === 0 && this.vm.errorMsg !== '') {
-        this.ErrorState();
+        ListErrorView({
+          errorMsg: this.vm.errorMsg,
+          onRetry: () => {
+            this.vm.refresh();
+          }
+        });
       } else {
         Refresh({ refreshing: $$this.isRefreshing }) {
           if (this.vm.items.length === 0) {
-            this.LoadingState();
+            ListLoadingView();
           } else {
             List({ space: 8 }) {
               LazyForEach(this.vm, (item: HomeItem) => {
@@ -62,10 +70,10 @@ struct HomeView {
                     BannerSwiper({ banners: item.banners, bannerVisible: this.bannerVisible });
                   } else if (item instanceof ArticleItem) {
                     //文章卡片点击 → Web 详情页：带链接 + 标题
-                    ArticleItemView({ article: item.article })
+                    ArticleCard({ article: item.article })
                       .onClick(() => {
                         this.navPathStack.pushPath({
-                          name: 'WebDetail',
+                          name: Routes.WEB_DETAIL,
                           param: new WebDetailParam(item.article.link, item.article.title)
                         });
                       });
@@ -73,34 +81,13 @@ struct HomeView {
                 };
               }, (item: HomeItem) => item.key());
 
-              //footer 槽位：固定 48 高，加载中/到底/空置三态在同一位置切换
-              //关键：槽位高度恒定，loadingMore 翻转只是原位换内容，不产生列表插入位移——
-              //否则新插入的 footer 会正好落进屏幕底部 72px（悬浮栏覆盖区），spinner 被压在栏后
+              //footer 三态槽位（加载中/到底/空置）+ 底部留白：公共组件，槽位高度恒定不产生插入位移
               ListItem() {
-                if (this.vm.loadingMore) {
-                  Row({ space: 8 }) {
-                    LoadingProgress().width(24).height(24);
-                    Text($r('app.string.common_loading')).fontSize(12).fontColor(this.pal().textTertiary);
-                  }
-                  .width('100%')
-                  .height(48)
-                  .justifyContent(FlexAlign.Center);
-                } else if (!this.vm.hasMore) {
-                  Row() {
-                    Text($r('app.string.list_no_more')).fontSize(12).fontColor(this.pal().textTertiary);
-                  }
-                  .width('100%')
-                  .height(48)
-                  .justifyContent(FlexAlign.Center);
-                } else {
-                  //空置态：同样占 48 高，保证三态高度一致
-                  Row().width('100%').height(48);
-                }
+                ListLoadFooter({ loadingMore: this.vm.loadingMore, hasMore: this.vm.hasMore });
               };
 
-              //底部收尾留白：悬浮底栏高 60 + 视觉间距 12，最后一个卡片可完整滚出底栏区域
               ListItem() {
-                Row().height(72).width('100%');
+                ListBottomSpacer();
               };
             }
             .scrollBar(BarState.Off)
@@ -144,33 +131,6 @@ struct HomeView {
     await this.vm.refresh();
     this.isRefreshing = false;
   }
-
-  @Builder
-  LoadingState() {
-    Column({ space: 12 }) {
-      LoadingProgress().width(40).height(40);
-      Text($r('app.string.common_loading')).fontSize(14).fontColor(this.pal().textTertiary);
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
-  }
-
-  @Builder
-  ErrorState() {
-    Column({ space: 16 }) {
-      Text(this.vm.errorMsg)
-        .fontSize(14)
-        .fontColor(this.pal().textSecondary)
-        .textAlign(TextAlign.Center);
-      Button($r('app.string.common_retry')).onClick(() => {
-        this.vm.refresh();
-      });
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
-  }
 }
 
 /**
@@ -191,6 +151,8 @@ struct BannerSwiper {
             .height('100%')
             .objectFit(ImageFit.Cover)
             .borderRadius(8)
+            //加载期占位图：弱网不闪白底，观感与失败态统一
+            .alt($r('app.media.img_placeholder'))
             .backgroundColor('#EEEEEE');
           //底部标题遮罩：透明→深色渐变（photo scrim），不依赖图片明暗，浅色图也托得住白字
           //弃用固定半透明玻璃条：磨砂在浅色图上整体偏亮，白字对比度不足
@@ -234,57 +196,5 @@ struct BannerSwiper {
     .height(160)
     //轮播永远在首位：顶部留白 + 左右边距都由自己持有，滚动时通到屏幕边缘
     .margin({ top: 12, left: 12, right: 12 });
-  }
-}
-
-/** 文章行子组件：@ObjectLink 观察 Article，为后续行内状态变化（点赞/收藏）预留 */
-@Component
-struct ArticleItemView {
-  @ObjectLink article: Article;
-  //主题订阅：卡片配色/文字色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
-
-  build() {
-    Column({ space: 6 }) {
-      Text(this.article.title)
-        .fontSize(15)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.pal().textPrimary)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%');
-      Text(this.article.chapter)
-        .fontSize(12)
-        .fontColor(this.pal().textSecondary)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%');
-      Row({ space: 12 }) {
-        Text(this.article.author)
-          .fontSize(11)
-          .fontColor(this.pal().textTertiary)
-          .layoutWeight(1)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis });
-        Text(this.article.time)
-          .fontSize(11)
-          .fontColor(this.pal().textTertiary);
-      }
-      .width('100%');
-    }
-    .alignItems(HorizontalAlign.Start)
-    .padding(14)
-    //奶白玻璃卡片：背后是静态渐变，磨砂模糊后视觉无差异，去掉 backgroundBlurStyle
-    //省掉滚动时每张卡每帧的高斯采样（卡顿主因）；稍高不透明度补回质感
-    .borderRadius(16)
-    .backgroundColor(this.pal().cardBg)
-    .border({ width: 0.5, color: this.pal().cardBorder })
-    .shadow({ radius: 10, color: this.pal().cardShadow, offsetY: 4 })
-    //卡片左右边距随内容滚动，列表区域保持全幅
-    .margin({ left: 12, right: 12 });
-  }
-
-  pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }

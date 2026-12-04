@@ -1,23 +1,101 @@
-# Define project specific obfuscation rules here.
-# You can include the obfuscation configuration files in the current module's build-profile.json5.
+# 项目混淆规则
+# 详细说明: https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/source-obfuscation
 #
-# For more details, see
-#   https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/source-obfuscation
+# ⚠️ 发版启用清单（当前 entry/build-profile.json5 release 段 obfuscation.enable=false，规则处于待命状态）：
+# 1. 将 build-profile.json5 release 段 "obfuscation.ruleOptions.enable" 置为 true；
+# 2. 首次开启后保留生成的 nameCache 文件并在后续构建复用（-apply-namecache），
+#    保证多次发版属性名映射稳定（本地已持久化的用户 JSON / cookie 依赖字段名不变）；
+# 3. 真机回归：登录/注册、重启恢复登录态、主题切换、博文/项目/体系列表、Web 详情、页签配置加载。
+#
+# ⚠️ 下方 keep 规则不是可选项：JSON.parse/stringify 按"名字"映射的类一旦属性被混淆，
+# 反序列化会静默失败（接口数据全部解析为空、用户态丢失），启用混淆前必须保证这些规则生效。
 
-# Obfuscation options:
-# -disable-obfuscation: disable all obfuscations
-# -enable-property-obfuscation: obfuscate the property names
-# -enable-toplevel-obfuscation: obfuscate the names in the global scope
-# -compact: remove unnecessary blank spaces and all line feeds
-# -remove-log: remove all console.* statements
-# -print-namecache: print the name cache that contains the mapping from the old names to new names
-# -apply-namecache: reuse the given cache file
-
-# Keep options:
-# -keep-property-name: specifies property names that you want to keep
-# -keep-global-name: specifies names that you want to keep in the global scope
-
+# ============ 混淆开关 ============
 -enable-property-obfuscation
 -enable-toplevel-obfuscation
 -enable-filename-obfuscation
 -enable-export-obfuscation
+
+# ============ keep：JSON 序列化相关属性名 ============
+# 这些名字出现在服务端响应 / 本地 Preferences / rawfile 配置 JSON 中，
+# 代码按名访问（JSON.parse 直接映射），混淆改名即断
+
+# wanandroid 通用响应外壳（WanResult）
+-keep-property-name
+  errorCode
+  errorMsg
+  data
+
+# 文章/体系分页（ArticleDto / ArticlePageDto / ProjectDto / ProjectPageDto / BannerDto / ProjectTabDto）
+-keep-property-name
+  id
+  title
+  author
+  shareUser
+  superChapterName
+  chapterName
+  niceDate
+  desc
+  link
+  curPage
+  over
+  size
+  pageCount
+  total
+  datas
+  imagePath
+  isVisible
+  order
+  type
+  url
+  name
+  envelopePic
+
+# 用户信息（UserDto / CoinInfoDto / UserInfoPageDto / User 本地持久化）
+-keep-property-name
+  username
+  nickname
+  email
+  icon
+  coinCount
+  level
+  rank
+  userId
+  coinInfo
+  userInfo
+
+# rawfile 配置（play_tabs.json / theme_palette.json 的解析目标字段）
+-keep-property-name
+  tabs
+  page
+  light
+  dark
+  bgTop
+  bgMid
+  bgBottom
+  cardBg
+  cardBorder
+  cardShadow
+  textPrimary
+  textSecondary
+  textTertiary
+  accent
+  idle
+  pillBg
+  pillShadow
+  barBg
+  barBorder
+  barShadow
+  statusBarBg
+  statusBarContent
+
+# ============ keep：配置文件按名引用的全局符号 ============
+# router_map.json 的 buildFunction / module.json5 的 mainElement 与 extensionAbilities name
+
+-keep-global-name
+  WebDetailPageBuilder
+  WanLoginPageBuilder
+  WanRegisterPageBuilder
+  TreeDetailPageBuilder
+  EntryAbility
+  EntryBackupAbility

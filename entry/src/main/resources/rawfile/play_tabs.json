@@ -2,7 +2,6 @@
   "tabs": [
     { "title": "tab_home", "icon": "tab_article", "page": "home" },
     { "title": "tab_project", "icon": "tab_project", "page": "project" },
-    { "title": "tab_official", "icon": "tab_account", "page": "official" },
     { "title": "tab_system", "icon": "tab_system", "page": "system" },
     { "title": "tab_mine", "icon": "tab_mine", "page": "mine" }
   ]

@@ -24,7 +24,6 @@ interface PlayTabConfigRaw {
 const TAB_ICONS: Record<string, Resource> = {
   'tab_article': $r('app.media.tab_article'),
   'tab_project': $r('app.media.tab_project'),
-  'tab_account': $r('app.media.tab_account'),
   'tab_system': $r('app.media.tab_system'),
   'tab_mine': $r('app.media.tab_mine')
 };
@@ -33,7 +32,6 @@ const TAB_ICONS: Record<string, Resource> = {
 const TAB_TITLES: Record<string, Resource> = {
   'tab_home': $r('app.string.tab_home'),
   'tab_project': $r('app.string.tab_project'),
-  'tab_official': $r('app.string.tab_official'),
   'tab_system': $r('app.string.tab_system'),
   'tab_mine': $r('app.string.tab_mine')
 };

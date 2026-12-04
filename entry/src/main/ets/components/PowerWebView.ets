@@ -1,10 +1,11 @@
 import { webview } from '@kit.ArkWeb';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ScrollBarIndicatorView } from './ScrollBarIndicatorView';
+import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
 /**
  * 增强版 WebView 封装（基于 ArkUI Web 组件）：
- * - 顶部加载进度条：加载中显示（红色细条），加载完成自动隐藏
+ * - 顶部加载进度条：加载中显示（主题色细条），加载完成自动隐藏
  * - 滚动条 + 进度浮标（自绘二合一，见 ScrollBarIndicatorView）：
  *   系统滚动条已隐藏（verticalScrollBarAccess(false)），thumb 与进度浮标由同一张 Canvas、
  *   同一个 percent 画出 → 完全同步（构造保证，无需任何额外同步计算）；
@@ -12,7 +13,8 @@ import { ScrollBarIndicatorView } from './ScrollBarIndicatorView';
  *   分母 maxScrollVp：onPageEnd 播种（px≈vp 一级近似），停滚时 JS 实测校准（同量纲配对）
  * - 主文档加载失败 → 现代风格错误覆盖层（毛玻璃卡片 + 一键重试）
  * - 网页标题变化回调 onTitleChange（使用方可选同步到标题栏）
- * - 常用能力默认开启：JS / DOM 存储 / 文件访问 / 图片加载 / 双指缩放 / 混合内容
+ * - 能力开关：JS / DOM 存储 / 图片加载 / 双指缩放开启；文件访问关闭（文章网页无需 file:// 能力）；
+ *   导航 scheme 白名单仅放行 http/https（拦截 file:/javascript:/data: 等危险跳转）
  * - controller 由使用方创建并传入：页面可直接用它拦截返回键（accessBackward/backward）或主动 refresh
  */
 @Component
@@ -38,20 +40,33 @@ export struct PowerWebView {
   private hideBadgeTask: number = -1;
   //网页标题变化回调（可选）
   onTitleChange?: (title: string) => void;
+  //主题订阅：进度条/错误覆盖层配色随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
+
+  aboutToDisappear(): void {
+    //组件销毁清理：取消待执行的停滚隐藏任务，避免销毁后回调触发
+    if (this.hideBadgeTask >= 0) {
+      clearTimeout(this.hideBadgeTask);
+      this.hideBadgeTask = -1;
+    }
+  }
 
   build() {
     Stack() {
       Web({ src: this.webUrl, controller: this.webController })
         .width('100%')
         .height('100%')
-        //常用能力：JS 执行 / DOM 存储 / 本地文件与图片加载 / 双指缩放
+        //常用能力：JS 执行 / DOM 存储 / 图片加载 / 双指缩放
         .javaScriptAccess(true)
         .domStorageAccess(true)
-        .fileAccess(true)
+        //文件访问关闭：内容源是任意外链文章，file:// 能力是纯攻击面，网页阅读场景无正当用途
+        .fileAccess(false)
         .imageAccess(true)
         .onlineImageAccess(true)
         .zoomAccess(true)
-        //混合内容：https 页面兼容加载 http 资源（老站点图床多为 http）
+        //混合内容：https 页面兼容加载 http 资源（老站点图床多为 http）。
+        //安全权衡：mixedMode 影响的是网页资源展示而非应用本体安全，为老文章图床兼容性保留；
+        //若收紧可改 MixedMode.None（http 图片将不显示）
         .mixedMode(MixedMode.Compatible)
         //隐藏系统竖向滚动条：滚动条改由 ScrollBarIndicatorView 自绘（与进度浮标同源同步）
         .verticalScrollBarAccess(false)
@@ -80,6 +95,13 @@ export struct PowerWebView {
             this.loadFailed = true;
           }
         })
+        //导航 scheme 白名单：仅放行 http/https，拦截 file:/javascript:/data: 等危险跳转
+        //（返回 true = 拦截本次导航。域名级白名单会断掉外链文章正文，故只做 scheme 级收口；
+        //叠加 fileAccess(false) 后，文件系统路径彻底不可达）
+        .onOverrideUrlLoading((event: OnOverrideUrlLoadingEvent) => {
+          const url: string = event.url;
+          return !(url.startsWith('http://') || url.startsWith('https://'));
+        })
         //主文档加载完成：播种分母（px≈vp 一级近似），顶起手第一甩也有分母可驱动
         .onPageEnd((_event: OnPageEndEvent) => {
           this.seedMaxScroll();
@@ -89,13 +111,13 @@ export struct PowerWebView {
           this.onWebScroll(event.yOffset);
         });
 
-      //顶部进度条：加载期间顶在 Web 左上角
+      //顶部进度条：加载期间顶在 Web 左上角（颜色随主题）
       if (this.loadProgress > 0 && this.loadProgress < 100) {
         Progress({ value: this.loadProgress, total: 100, type: ProgressType.Linear })
           .width('100%')
           .height(2)
-          .color('#E8423F')
-          .backgroundColor('rgba(226,230,238,0.60)')
+          .color(this.pal().accent)
+          .backgroundColor(this.pal().cardBorder)
           .position({ x: 0, y: 0 });
       }
 
@@ -194,20 +216,20 @@ export struct PowerWebView {
   ErrorOverlay() {
     Column({ space: 16 }) {
       Column({ space: 6 }) {
-        Text('页面打不开了')
+        Text($r('app.string.web_load_failed'))
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333');
-        Text('网络开小差了，请检查网络后重试')
+          .fontColor(this.pal().textPrimary);
+        Text($r('app.string.web_load_failed_hint'))
           .fontSize(13)
-          .fontColor('#999999');
+          .fontColor(this.pal().textTertiary);
       }
       .alignItems(HorizontalAlign.Center);
 
-      Button('重新加载')
+      Button($r('app.string.web_retry'))
         .fontSize(14)
         .fontColor(Color.White)
-        .backgroundColor('#E8423F')
+        .backgroundColor(this.pal().accent)
         .borderRadius(20)
         .padding({ left: 24, right: 24, top: 8, bottom: 8 })
         .onClick(() => {
@@ -218,7 +240,11 @@ export struct PowerWebView {
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#F1F4F9');
+    .backgroundColor(this.pal().bgMid);
+  }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
 

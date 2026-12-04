@@ -1,36 +1,6 @@
 {
   "routerMap": [
     {
-      "name": "Detail",
-      "buildFunction": "NavDetailPageBuilder",
-      "pageSourceFile": "src/main/ets/view/nav/NavDetailPage.ets"
-    },
-    {
-      "name": "Search",
-      "buildFunction": "NavSearchPageBuilder",
-      "pageSourceFile": "src/main/ets/view/nav/NavSearchPage.ets"
-    },
-    {
-      "name": "Login",
-      "buildFunction": "NavLoginPageBuilder",
-      "pageSourceFile": "src/main/ets/view/nav/NavLoginPage.ets"
-    },
-    {
-      "name": "FlowHome",
-      "buildFunction": "NavFlowStepPageBuilder",
-      "pageSourceFile": "src/main/ets/view/nav/NavFlowStepPage.ets"
-    },
-    {
-      "name": "FlowStep2",
-      "buildFunction": "NavFlowStepPageBuilder",
-      "pageSourceFile": "src/main/ets/view/nav/NavFlowStepPage.ets"
-    },
-    {
-      "name": "FlowStep3",
-      "buildFunction": "NavFlowStepPageBuilder",
-      "pageSourceFile": "src/main/ets/view/nav/NavFlowStepPage.ets"
-    },
-    {
       "name": "WebDetail",
       "buildFunction": "WebDetailPageBuilder",
       "pageSourceFile": "src/main/ets/play/WebDetail.ets"

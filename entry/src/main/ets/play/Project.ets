@@ -2,13 +2,16 @@ import { ProjectTab } from '../data/project/ProjectTab';
 import { ProjectItem } from '../data/project/ProjectItem';
 import { ProjectViewModel } from '../viewmodel/ProjectViewModel';
 import { WebDetailParam } from './WebDetail';
+import { Routes } from '../common/Routes';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
+import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
+  from '../components/ListStateViews';
 
 /**
  * 项目页：上方分类 tabs + 对应分类项目列表
  * Project：页面壳——持有 VM、生命周期触发，转发导航栈
  * ProjectTabBar：横向可滚胶囊 tabs，点击即切分类刷新列表，并把选中项滚到条中央（后续 tabs 自动露出）
- * ProjectContentView：Refresh + List + LazyForEach 主体（下拉刷新/上拉加载/到底提示）
+ * ProjectContentView：Refresh + List + LazyForEach 主体（状态视图/footer 用公共组件）
  * ProjectItemView：项目卡片（封面图 + 标题/摘要/作者行），点击 → WebDetail
  * 架构同首页：Repository（无状态分页）→ @Observed VM（IDataSource）→ @ObjectLink View
  */
@@ -47,7 +50,7 @@ export struct Project {
  * 分类 tabs：横向 List + 胶囊按钮，数量多时可滚动
  * 选中态 = 亮白玻璃 + 深字加粗，未选中 = 半透明白 + 灰字；250ms 属性动画过渡
  * 点击 tab 后 scrollToIndex 把选中项滚动到条中央：
- * 点到屏幕上最后一个可见 tab 时整条自动左滑，后续 tabs 露出，无需先手动滑动再点击
+ * 点到屏幕上最后一个可见 tab 时整条自动左滑，后续 tabs 自动露出
  */
 @Component
 struct ProjectTabBar {
@@ -96,7 +99,7 @@ struct ProjectTabBar {
 
 /**
  * 内容区：下拉刷新 + 列表主体
- * 列表空且无错误 → 首次/切分类 loading；列表空且有错误 → 错误态可重试
+ * 列表空且无错误 → 首次/切分类 loading；列表空且有错误 → 错误态可重试（公共组件）
  */
 @Component
 struct ProjectContentView {
@@ -105,17 +108,25 @@ struct ProjectContentView {
   navPathStack: NavPathStack = new NavPathStack();
   //Refresh 转圈开关：$$ 双向绑给 Refresh，refresh 完成后置 false 收起
   @State isRefreshing: boolean = false;
-  //主题订阅：加载/错误态配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     Column() {
       if (this.vm.items.length === 0 && this.vm.errorMsg !== '') {
-        this.ErrorState();
+        ListErrorView({
+          errorMsg: this.vm.errorMsg,
+          onRetry: () => {
+            //分类都没拉到 → 重拉 tabs；分类在 → 只刷列表
+            if (this.vm.tabs.length === 0) {
+              this.vm.loadTabs();
+            } else {
+              this.vm.refresh();
+            }
+          }
+        });
       } else {
         Refresh({ refreshing: $$this.isRefreshing }) {
           if (this.vm.items.length === 0) {
-            this.LoadingState();
+            ListLoadingView();
           } else {
             List({ space: 8 }) {
               LazyForEach(this.vm, (item: ProjectItem) => {
@@ -124,40 +135,20 @@ struct ProjectContentView {
                   ProjectItemView({ item: item })
                     .onClick(() => {
                       this.navPathStack.pushPath({
-                        name: 'WebDetail',
+                        name: Routes.WEB_DETAIL,
                         param: new WebDetailParam(item.link, item.title)
                       });
                     });
                 };
               }, (item: ProjectItem) => item.id.toString());
 
-              //footer 槽位：固定 48 高，加载中/到底/空置三态在同一位置切换
-              //槽位高度恒定，loadingMore 翻转只是原位换内容，不产生列表插入位移
+              //footer 三态槽位（加载中/到底/空置）+ 底部留白：公共组件，槽位高度恒定不产生插入位移
               ListItem() {
-                if (this.vm.loadingMore) {
-                  Row({ space: 8 }) {
-                    LoadingProgress().width(24).height(24);
-                    Text($r('app.string.common_loading')).fontSize(12).fontColor(this.pal().textTertiary);
-                  }
-                  .width('100%')
-                  .height(48)
-                  .justifyContent(FlexAlign.Center);
-                } else if (!this.vm.hasMore) {
-                  Row() {
-                    Text($r('app.string.list_no_more')).fontSize(12).fontColor(this.pal().textTertiary);
-                  }
-                  .width('100%')
-                  .height(48)
-                  .justifyContent(FlexAlign.Center);
-                } else {
-                  //空置态：同样占 48 高，保证三态高度一致
-                  Row().width('100%').height(48);
-                }
+                ListLoadFooter({ loadingMore: this.vm.loadingMore, hasMore: this.vm.hasMore });
               };
 
-              //底部收尾留白：悬浮底栏高 60 + 视觉间距 12，最后一个卡片可完整滚出底栏区域
               ListItem() {
-                Row().height(72).width('100%');
+                ListBottomSpacer();
               };
             }
             .scrollBar(BarState.Off)
@@ -187,42 +178,6 @@ struct ProjectContentView {
     await this.vm.refresh();
     this.isRefreshing = false;
   }
-
-  pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
-  }
-
-  @Builder
-  LoadingState() {
-    Column({ space: 12 }) {
-      LoadingProgress().width(40).height(40);
-      Text($r('app.string.common_loading')).fontSize(14).fontColor(this.pal().textTertiary);
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
-  }
-
-  @Builder
-  ErrorState() {
-    Column({ space: 16 }) {
-      Text(this.vm.errorMsg)
-        .fontSize(14)
-        .fontColor(this.pal().textSecondary)
-        .textAlign(TextAlign.Center);
-      Button($r('app.string.common_retry')).onClick(() => {
-        //分类都没拉到 → 重拉 tabs；分类在 → 只刷列表
-        if (this.vm.tabs.length === 0) {
-          this.vm.loadTabs();
-        } else {
-          this.vm.refresh();
-        }
-      });
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
-  }
 }
 
 /**
@@ -242,6 +197,8 @@ struct ProjectItemView {
         .height(72)
         .borderRadius(10)
         .objectFit(ImageFit.Cover)
+        //加载期占位图：弱网不闪底色
+        .alt($r('app.media.img_placeholder'))
         .backgroundColor(this.isDark ? 'rgba(255,255,255,0.08)' : '#E8ECF2');
       Column({ space: 5 }) {
         Text(this.item.title)

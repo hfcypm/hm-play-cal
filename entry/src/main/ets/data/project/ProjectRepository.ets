@@ -1,5 +1,6 @@
 import { HttpError, HttpErrorKind } from 'network';
 import { wanClient } from '../../common/ApiClient';
+import { PageBatch } from '../../common/PagedBuffer';
 import { WanResult } from '../WanResult';
 import { ProjectTabDto } from './ProjectTabDto';
 import { ProjectDto } from './ProjectDto';
@@ -14,21 +15,9 @@ import { ProjectItem } from './ProjectItem';
 export const PROJECT_PAGE_SIZE: number = 30;
 
 /**
- * 单页查询结果：items 已转 UI 模型，over 表示是否最后一页
- */
-export class ProjectPage {
-  items: ProjectItem[];
-  over: boolean;
-
-  constructor(items: ProjectItem[], over: boolean) {
-    this.items = items;
-    this.over = over;
-  }
-}
-
-/**
  * 项目数据仓库：分类树 + 分类下项目分页，DTO→UI 模型转换唯一发生地
- * 无状态（页码游标归 ViewModel）：tab 切换频繁换 cid，仓库不携带任何 cid 相关状态
+ * 无状态（页码游标归 ViewModel，分页结果用通用 PageBatch）：
+ * 仓库不携带任何 cid 相关状态，tab 切换频繁换 cid 互不干扰
  */
 export class ProjectRepository {
   async getTabs(): Promise<ProjectTab[]> {
@@ -48,7 +37,7 @@ export class ProjectRepository {
     return tabs;
   }
 
-  async getProjects(cid: number, page: number): Promise<ProjectPage> {
+  async getProjects(cid: number, page: number): Promise<PageBatch<ProjectItem>> {
     const result: WanResult<ProjectPageDto> =
       await wanClient.getForObject<WanResult<ProjectPageDto>>(
         `/project/list/${page}/json?cid=${cid}&page_size=${PROJECT_PAGE_SIZE}`);
@@ -63,7 +52,7 @@ export class ProjectRepository {
     for (const dto of result.data.datas) {
       items.push(this.toItem(dto));
     }
-    return new ProjectPage(items, result.data.over);
+    return new PageBatch<ProjectItem>(items, result.data.over);
   }
 
   //DTO→UI 模型转换唯一发生地：author 兜底

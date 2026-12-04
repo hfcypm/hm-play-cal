@@ -13,6 +13,8 @@
       "arkOptions": {
         "obfuscation": {
           "ruleOptions": {
+            //发版加固开关：启用前按 obfuscation-rules.txt 头部"发版启用清单"操作
+            //（规则已含 JSON 映射属性名与路由入口 keep，启用后需真机回归）
             "enable": false,
             "files": [
               "./obfuscation-rules.txt"

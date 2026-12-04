@@ -9,10 +9,6 @@
       "value": "Projects"
     },
     {
-      "name": "tab_official",
-      "value": "Accounts"
-    },
-    {
       "name": "tab_system",
       "value": "System"
     },
@@ -175,6 +171,50 @@
     {
       "name": "tree_no_sections",
       "value": "No subsections under this chapter"
+    },
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "label"
+    },
+    {
+      "name": "common_load_failed",
+      "value": "Failed to load. Please check your network and try again."
+    },
+    {
+      "name": "web_refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "font_size_small",
+      "value": "Small"
+    },
+    {
+      "name": "font_size_medium",
+      "value": "Medium"
+    },
+    {
+      "name": "font_size_large",
+      "value": "Large"
+    },
+    {
+      "name": "web_load_failed",
+      "value": "Page unavailable"
+    },
+    {
+      "name": "web_load_failed_hint",
+      "value": "Network error. Please check your connection and try again."
+    },
+    {
+      "name": "web_retry",
+      "value": "Reload"
     }
   ]
 }

@@ -1,11 +1,11 @@
 import { HomePage } from '../play/HomePage';
 import { Mine } from '../play/Mine';
-import { Official } from '../play/Official';
 import { Project } from '../play/Project';
 import { System } from '../play/System';
 import { curves, mediaquery } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { setStatusBar } from '../common/StatusBarUtil';
+import { Dimens } from '../common/Dimens';
 import { TabItem, loadPlayTabs } from '../common/PlayTabConfig';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
@@ -100,8 +100,6 @@ struct PlayHM {
       HomePage({ navPathStack: this.navPathStack });
     } else if (this.tabPage(index) === 'project') {
       Project({ navPathStack: this.navPathStack });
-    } else if (this.tabPage(index) === 'official') {
-      Official();
     } else if (this.tabPage(index) === 'system') {
       System({ navPathStack: this.navPathStack });
     } else if (this.tabPage(index) === 'mine') {
@@ -128,8 +126,8 @@ struct PlayHM {
         //pillIndex 单独走弹簧：滑块滑动带回弹，内容页切换不受影响保持普通动画
         Column()
           .width(this.slotWidth())
-          .height(48)
-          .borderRadius(24)
+          .height(Dimens.PILL_HEIGHT)
+          .borderRadius(Dimens.PILL_HEIGHT / 2)
           .backgroundColor(this.pal().pillBg)
           .shadow({ radius: 8, color: this.pal().pillShadow, offsetY: 2 })
           .translate({ x: this.pillIndex * this.slotWidth() });
@@ -159,22 +157,22 @@ struct PlayHM {
         .width('100%')
       }
       .width('100%')
-      .height(60)
-      .padding(6)
-      .borderRadius(30)
+      .height(Dimens.BOTTOM_BAR_HEIGHT)
+      .padding(Dimens.BOTTOM_BAR_PADDING)
+      .borderRadius(Dimens.BOTTOM_BAR_HEIGHT / 2)
       //胶囊磨玻璃：提高壳体不透明度让磨砂层主导，避免页面底色透进来重叠；
       //内容从栏下穿过仍被 COMPONENT_REGULAR 模糊虚化，只剩朦胧轮廓
       .backgroundColor(this.pal().barBg)
       .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR)
       .border({ width: 0.5, color: this.pal().barBorder })
       .shadow({ radius: 20, color: this.pal().barShadow, offsetY: -4 })
-      //首帧实测栏宽回填：槽位宽 = (栏宽 - 内边距 12) / tab 数，任意屏宽自适应
+      //首帧实测栏宽回填：槽位宽 = (栏宽 - 左右内边距) / tab 数，任意屏宽自适应
       .onAreaChange((_oldValue: Area, newValue: Area) => {
         this.barWidth = newValue.width as number;
       });
     }
     .width('100%')
-    .padding({ left: 20, right: 20, bottom: 12 });
+    .padding({ left: 20, right: 20, bottom: Dimens.BOTTOM_BAR_MARGIN_BOTTOM });
   }
 
   //滑块槽位宽：首次布局前 barWidth=0，滑块宽 0 不可见（不参与首帧动画）；
@@ -183,7 +181,7 @@ struct PlayHM {
     if (this.tabs.length === 0) {
       return 0;
     }
-    return Math.max((this.barWidth - 12) / this.tabs.length, 0);
+    return Math.max((this.barWidth - 2 * Dimens.BOTTOM_BAR_PADDING) / this.tabs.length, 0);
   }
 
   pal(): ThemePalette {

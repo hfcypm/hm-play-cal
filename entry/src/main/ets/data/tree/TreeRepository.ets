@@ -1,12 +1,13 @@
 import { HttpError, HttpErrorKind } from 'network';
 import { wanClient } from '../../common/ApiClient';
+import { PageBatch } from '../../common/PagedBuffer';
 import { WanResult } from '../WanResult';
 import { TreeDto } from './TreeDto';
 import { TreeChapter } from './TreeChapter';
 import { TreeSection } from './TreeSection';
 import { ArticlePageDto } from '../ArticlePageDto';
-import { ArticleDto } from '../ArticleDto';
 import { Article } from '../Article';
+import { mapArticle } from '../ArticleMapper';
 
 /**
  * 分页大小：接口支持 page_size ∈ [1-40]，不传用默认值；一旦传入，后续分页必须恒带同值
@@ -15,21 +16,9 @@ import { Article } from '../Article';
 export const TREE_PAGE_SIZE: number = 30;
 
 /**
- * 单页查询结果：articles 已转 UI 模型，over 表示是否最后一页
- */
-export class TreeArticlePage {
-  articles: Article[];
-  over: boolean;
-
-  constructor(articles: Article[], over: boolean) {
-    this.articles = articles;
-    this.over = over;
-  }
-}
-
-/**
  * 体系数据仓库：一级分类树（/tree/json 无分页一次全量）+ 二级目录下文章分页（cid，页码从 0 起）
- * DTO→UI 模型转换唯一发生地
+ * 无状态（页码游标归 ViewModel，分页结果用通用 PageBatch）；
+ * 文章 DTO→UI 转换复用共享 mapArticle（与首页同规则：author 兜底、chapter 拼接）
  */
 export class TreeRepository {
   /** 拉取全部体系分类：一级目录 + 内嵌二级目录，一次加载无分页 */
@@ -57,7 +46,7 @@ export class TreeRepository {
   }
 
   /** 二级目录下文章分页：页码从 0 开始，page_size 恒传 30（一旦传入后续分页必须恒带同值） */
-  async getArticles(cid: number, page: number): Promise<TreeArticlePage> {
+  async getArticles(cid: number, page: number): Promise<PageBatch<Article>> {
     const result: WanResult<ArticlePageDto> =
       await wanClient.getForObject<WanResult<ArticlePageDto>>(
         `/article/list/${page}/json?cid=${cid}&page_size=${TREE_PAGE_SIZE}`);
@@ -70,22 +59,9 @@ export class TreeRepository {
     }
     const articles: Article[] = [];
     for (const dto of result.data.datas) {
-      articles.push(this.toArticle(dto));
+      articles.push(mapArticle(dto));
     }
-    return new TreeArticlePage(articles, result.data.over);
-  }
-
-  //DTO→UI 模型转换唯一发生地：author 兜底、chapter 拼接（逻辑同 ArticleRepository）
-  private toArticle(dto: ArticleDto): Article {
-    let author: string = dto.author;
-    if (author === '') {
-      author = dto.shareUser;
-    }
-    if (author === '') {
-      author = '匿名作者';
-    }
-    const chapter: string = `${dto.superChapterName}/${dto.chapterName}`;
-    return new Article(dto.id, dto.title, author, chapter, dto.niceDate, dto.desc, dto.link);
+    return new PageBatch<Article>(articles, result.data.over);
   }
 }
 

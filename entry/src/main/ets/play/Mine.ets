@@ -7,6 +7,8 @@ import {
   THEME_MODE_DARK
 } from '../common/ThemeManager';
 import { UserManager, STORAGE_LOGGED, STORAGE_USER } from '../common/UserManager';
+import { Routes } from '../common/Routes';
+import { Dimens } from '../common/Dimens';
 import { User } from '../data/user/User';
 import { i18n } from '@kit.LocalizationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -170,7 +172,7 @@ export struct Mine {
               .backgroundColor(this.pal().accent)
               .borderRadius(21)
               .onClick(() => {
-                this.navPathStack.pushPath({ name: 'WanLogin' });
+                this.navPathStack.pushPath({ name: Routes.WAN_LOGIN });
               });
           }
         }
@@ -272,7 +274,7 @@ export struct Mine {
       .align(Alignment.Top);
 
       //退出登录（仅登录态可见）：Stack 底部对齐固定在页面最底部，
-      //bottom 84 = 悬浮底栏（12+60=72）+ 12 间距，悬于导航 tabs 之上不重叠；
+      //距底 = 悬浮底栏总高（栏高+离底距离）+ 视觉间距，悬于导航 tabs 之上不重叠；
       //外层 Column 收左右 15（width 100% 再加 margin 会溢出居中抵消 → 贴屏）
       if (this.logged) {
         Column() {
@@ -291,7 +293,11 @@ export struct Mine {
             });
         }
         .width('100%')
-        .padding({ left: 15, right: 15, bottom: 84 });
+        .padding({
+          left: 15,
+          right: 15,
+          bottom: Dimens.BOTTOM_BAR_TOTAL_HEIGHT + Dimens.BOTTOM_BAR_TOP_GAP
+        });
       }
     }
     .width('100%')
@@ -389,14 +395,15 @@ export struct Mine {
   }
 
   /** 选语言：setAppPreferredLanguage 冷启动生效，选择意图自己持久化，toast 提示需重启 */
-  selectLanguage(tag: string): void {
+  async selectLanguage(tag: string): Promise<void> {
     this.langMenuVisible = false;
     if (this.currentLang === tag) {
       return;
     }
     try {
+      //先落盘再切换：ensure 写入完成，避免提示重启后进程被杀导致意图丢失
+      await Prefs.putString(LANG_KEY, tag);
       i18n.System.setAppPreferredLanguage(tag);
-      Prefs.putString(LANG_KEY, tag);
       this.currentLang = tag;
       this.toast($r('app.string.language_restart_hint'));
     } catch (error) {
