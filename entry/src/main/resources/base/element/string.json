@@ -187,6 +187,42 @@
     {
       "name": "tree_no_sections",
       "value": "该目录下暂无子分类"
+    },
+    {
+      "name": "common_load_failed",
+      "value": "加载失败，请检查网络后重试"
+    },
+    {
+      "name": "web_refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "font_size_small",
+      "value": "小"
+    },
+    {
+      "name": "font_size_medium",
+      "value": "中"
+    },
+    {
+      "name": "font_size_large",
+      "value": "大"
+    },
+    {
+      "name": "web_load_failed",
+      "value": "页面打不开了"
+    },
+    {
+      "name": "web_load_failed_hint",
+      "value": "网络开小差了，请检查网络后重试"
+    },
+    {
+      "name": "web_retry",
+      "value": "重新加载"
+    },
+    {
+      "name": "official_title",
+      "value": "公众号"
     }
   ]
 }

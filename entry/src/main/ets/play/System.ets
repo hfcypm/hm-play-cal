@@ -1,7 +1,10 @@
 import { TreeChapter } from '../data/tree/TreeChapter';
 import { TreeViewModel } from '../viewmodel/TreeViewModel';
 import { TreeDetailParam } from './TreeDetail';
+import { Routes } from '../common/Routes';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
+import { ListLoadingView, ListErrorView } from '../components/ListStateViews';
+import { Dimens } from '../common/Dimens';
 
 /**
  * 体系页（体系 tab）：一级分类黑板报宫格
@@ -49,7 +52,7 @@ export struct System {
 
 /**
  * 宫格内容区：下拉刷新 + 两列 Grid
- * 列表空且无错误 → 首次 loading；列表空且有错误 → 错误态可重试
+ * 列表空且无错误 → 首次 loading；列表空且有错误 → 错误态可重试（公共组件）
  */
 @Component
 struct TreeGridView {
@@ -58,17 +61,20 @@ struct TreeGridView {
   navPathStack: NavPathStack = new NavPathStack();
   //Refresh 转圈开关：$$ 双向绑给 Refresh，refresh 完成后置 false 收起
   @State isRefreshing: boolean = false;
-  //主题订阅：卡片/加载/错误态配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
 
   build() {
     Column() {
       if (this.vm.chapters.length === 0 && this.vm.errorMsg !== '') {
-        this.ErrorState();
+        ListErrorView({
+          errorMsg: this.vm.errorMsg,
+          onRetry: () => {
+            this.vm.load();
+          }
+        });
       } else {
         Refresh({ refreshing: $$this.isRefreshing }) {
           if (this.vm.chapters.length === 0) {
-            this.LoadingState();
+            ListLoadingView();
           } else {
             Grid() {
               ForEach(this.vm.chapters, (chapter: TreeChapter) => {
@@ -76,17 +82,17 @@ struct TreeGridView {
                   TreeChapterCard({ chapter: chapter })
                     .onClick(() => {
                       this.navPathStack.pushPath({
-                        name: 'TreeDetail',
+                        name: Routes.TREE_DETAIL,
                         param: new TreeDetailParam(chapter)
                       });
                     });
                 }
               }, (chapter: TreeChapter) => chapter.id.toString());
 
-              //底部收尾留白：悬浮底栏高 60 + 视觉间距 12
+              //底部收尾留白：底栏总高 72 + 视觉间距 12（宫格版比列表版多一行间距）
               //（GridItem 无 columnSpan 属性：占一格即可，同行相邻格同为空白无视觉差异）
               GridItem() {
-                Row().height(84).width('100%');
+                Row().height(Dimens.BOTTOM_BAR_TOTAL_HEIGHT + Dimens.BOTTOM_BAR_TOP_GAP).width('100%');
               };
             }
             .columnsTemplate('1fr 1fr')
@@ -117,37 +123,6 @@ struct TreeGridView {
   async doRefresh(): Promise<void> {
     await this.vm.load();
     this.isRefreshing = false;
-  }
-
-  pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
-  }
-
-  @Builder
-  LoadingState() {
-    Column({ space: 12 }) {
-      LoadingProgress().width(40).height(40);
-      Text($r('app.string.common_loading')).fontSize(14).fontColor(this.pal().textTertiary);
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
-  }
-
-  @Builder
-  ErrorState() {
-    Column({ space: 16 }) {
-      Text(this.vm.errorMsg)
-        .fontSize(14)
-        .fontColor(this.pal().textSecondary)
-        .textAlign(TextAlign.Center);
-      Button($r('app.string.common_retry')).onClick(() => {
-        this.vm.load();
-      });
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
   }
 }
 

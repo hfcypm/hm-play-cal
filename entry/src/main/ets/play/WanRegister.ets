@@ -1,12 +1,14 @@
 import { setStatusBar } from '../common/StatusBarUtil';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { UserManager } from '../common/UserManager';
+import { CircleIconButton } from '../components/CircleIconButton';
+import { AuthTextInput } from '../components/AuthTextInput';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 /**
  * 注册页（NavDestination，router_map 注册为 WanRegister）：
- * - 布局同登录页：顶栏返回 + 玻璃卡片表单
- * - 表单：用户名/密码/确认密码（InputType.Password 自带眼睛切换）+ 注册按钮
+ * - 布局同登录页：顶栏返回（公共组件）+ 玻璃卡片表单（AuthTextInput 公共组件）
+ * - 表单：用户名/密码/确认密码 + 注册按钮
  * - 客户端校验：用户名 ≥3 字符、密码 ≥6 位、两次密码一致
  * - 注册成功 → 服务端同时下发登录 cookie（注册即登录），toast 后 pop 回登录页；
  *   登录页 onShown 检测到已登录会再自动 pop 回 Mine（用户卡已由 UserManager 刷新）
@@ -34,19 +36,11 @@ struct WanRegister {
       Column() {
         //顶栏：玻璃圆钮返回 + 标题
         Row() {
-          Stack() {
-            Image($r('app.media.ic_back'))
-              .width(18)
-              .height(18)
-              .fillColor(this.pal().textPrimary);
-          }
-          .width(36)
-          .height(36)
-          .borderRadius(18)
-          .backgroundColor(this.pal().cardBg)
-          .border({ width: 0.5, color: this.pal().cardBorder })
-          .onClick(() => {
-            this.navPathStack.pop();
+          CircleIconButton({
+            icon: $r('app.media.ic_back'),
+            onCircleClick: () => {
+              this.navPathStack.pop();
+            }
           });
 
           Text($r('app.string.register_title'))
@@ -61,48 +55,23 @@ struct WanRegister {
 
         //表单卡片：三个输入框 + 注册按钮
         Column({ space: 14 }) {
-          TextInput({ placeholder: $r('app.string.login_username_hint'), text: this.username })
-            .onChange((value: string) => {
-              this.username = value;
-            })
-            .height(48)
-            .fontSize(15)
-            .fontColor(this.pal().textPrimary)
-            .placeholderColor(this.pal().textTertiary)
-            .placeholderFont({ size: 15 })
-            .backgroundColor(this.inputBg())
-            .borderRadius(12)
-            .padding({ left: 14, right: 14 });
+          AuthTextInput({
+            text: $username,
+            placeholder: $r('app.string.login_username_hint'),
+            isPassword: false
+          });
 
-          TextInput({ placeholder: $r('app.string.login_password_hint'), text: this.password })
-            .onChange((value: string) => {
-              this.password = value;
-            })
-            .type(InputType.Password)
-            .showPasswordIcon(true)
-            .height(48)
-            .fontSize(15)
-            .fontColor(this.pal().textPrimary)
-            .placeholderColor(this.pal().textTertiary)
-            .placeholderFont({ size: 15 })
-            .backgroundColor(this.inputBg())
-            .borderRadius(12)
-            .padding({ left: 14, right: 14 });
+          AuthTextInput({
+            text: $password,
+            placeholder: $r('app.string.login_password_hint'),
+            isPassword: true
+          });
 
-          TextInput({ placeholder: $r('app.string.register_confirm_hint'), text: this.repassword })
-            .onChange((value: string) => {
-              this.repassword = value;
-            })
-            .type(InputType.Password)
-            .showPasswordIcon(true)
-            .height(48)
-            .fontSize(15)
-            .fontColor(this.pal().textPrimary)
-            .placeholderColor(this.pal().textTertiary)
-            .placeholderFont({ size: 15 })
-            .backgroundColor(this.inputBg())
-            .borderRadius(12)
-            .padding({ left: 14, right: 14 });
+          AuthTextInput({
+            text: $repassword,
+            placeholder: $r('app.string.register_confirm_hint'),
+            isPassword: true
+          });
 
           Button($r('app.string.register_submit'))
             .width('100%')
@@ -179,11 +148,6 @@ struct WanRegister {
     } finally {
       this.submitting = false;
     }
-  }
-
-  //输入框底色：随主题取"比卡片再沉半档"的浅/深底
-  inputBg(): string {
-    return this.isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.72)';
   }
 
   pal(): ThemePalette {

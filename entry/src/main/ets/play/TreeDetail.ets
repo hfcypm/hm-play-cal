@@ -3,16 +3,21 @@ import { TreeSection } from '../data/tree/TreeSection';
 import { Article } from '../data/Article';
 import { TreeDetailViewModel } from '../viewmodel/TreeDetailViewModel';
 import { WebDetailParam } from './WebDetail';
+import { Routes } from '../common/Routes';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
+import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
+  from '../components/ListStateViews';
+import { ArticleCard } from '../components/ArticleCard';
+import { CircleIconButton } from '../components/CircleIconButton';
 
 /**
  * 体系详情页（NavDestination，router_map 注册为 TreeDetail）：
- * - 顶栏：玻璃圆钮返回 + 一级分类名
+ * - 顶栏：玻璃圆钮返回（公共组件）+ 一级分类名
  * - 二级目录：横向可滚胶囊条 + 滑动 Tabs 双向联动（点击胶囊/左右滑内容互通，
  *   选中项自动滚到胶囊条中央，点到边缘目录时整条自动露出后续）
  * - 内容：每个二级目录独立 TabContent + 独立 VM（固定 cid 分页互不干扰），
  *   首次滑入才加载，滑走数据保留（滑回不重拉）；Refresh + List + LazyForEach
- * - 文章卡片点击 → WebDetail
+ * - 文章卡片用 ArticleCard 公共组件（与首页共用），点击 → WebDetail
  */
 
 @Builder
@@ -47,19 +52,11 @@ struct TreeDetail {
       Column() {
         //顶栏：玻璃圆钮返回 + 一级分类名
         Row() {
-          Stack() {
-            Image($r('app.media.ic_back'))
-              .width(18)
-              .height(18)
-              .fillColor(this.pal().textPrimary);
-          }
-          .width(36)
-          .height(36)
-          .borderRadius(18)
-          .backgroundColor(this.pal().cardBg)
-          .border({ width: 0.5, color: this.pal().cardBorder })
-          .onClick(() => {
-            this.navPathStack.pop();
+          CircleIconButton({
+            icon: $r('app.media.ic_back'),
+            onCircleClick: () => {
+              this.navPathStack.pop();
+            }
           });
 
           Text(this.chapterName)
@@ -125,9 +122,12 @@ struct TreeDetail {
     })
     .onReady((ctx: NavDestinationContext) => {
       this.navPathStack = ctx.pathStack;
-      const param: TreeDetailParam = ctx.pathInfo.param as TreeDetailParam;
-      this.chapterName = param.chapter.name;
-      this.sections = param.chapter.sections;
+      //参数防御：instanceof 收窄，异常跳转无参/错参时保持空目录兜底态，不崩溃
+      const param: Object = ctx.pathInfo.param;
+      if (param instanceof TreeDetailParam) {
+        this.chapterName = param.chapter.name;
+        this.sections = param.chapter.sections;
+      }
     });
   }
 
@@ -171,7 +171,8 @@ struct TreeDetail {
 /**
  * 二级目录文章列表：Refresh + List + LazyForEach（下拉刷新/上拉加载/到底提示）
  * 首次激活才加载：首目录 aboutToAppear 兜底，其余目录经 @Prop activeIndex 的 @Watch 触发；
- * 每个实例持有独立 VM（cid 绑定后不变），TabContent 常驻 → 滑走数据保留，滑回不重拉
+ * 每个实例持有独立 VM（cid 绑定后不变），TabContent 常驻 → 滑走数据保留，滑回不重拉；
+ * 状态视图/footer 用 ListStateViews 公共组件，文章卡片用 ArticleCard 公共组件
  */
 @Component
 struct TreeArticleListView {
@@ -188,8 +189,6 @@ struct TreeArticleListView {
   @State isRefreshing: boolean = false;
   //是否已触发过首次加载：滑入加载一次，滑回不重拉
   private started: boolean = false;
-  //主题订阅：加载/错误态/卡片配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
 
   aboutToAppear(): void {
     this.vm.bindCid(this.section.id);
@@ -216,53 +215,38 @@ struct TreeArticleListView {
   build() {
     Column() {
       if (this.vm.items.length === 0 && this.vm.errorMsg !== '') {
-        this.ErrorState();
+        ListErrorView({
+          errorMsg: this.vm.errorMsg,
+          onRetry: () => {
+            this.vm.refresh();
+          }
+        });
       } else {
         Refresh({ refreshing: $$this.isRefreshing }) {
           if (this.vm.items.length === 0) {
-            this.LoadingState();
+            ListLoadingView();
           } else {
             List({ space: 8 }) {
               LazyForEach(this.vm, (article: Article) => {
                 ListItem() {
                   //文章卡片点击 → Web 详情页：带链接 + 标题
-                  TreeArticleCard({ article: article })
+                  ArticleCard({ article: article })
                     .onClick(() => {
                       this.navPathStack.pushPath({
-                        name: 'WebDetail',
+                        name: Routes.WEB_DETAIL,
                         param: new WebDetailParam(article.link, article.title)
                       });
                     });
                 };
               }, (article: Article) => article.id.toString());
 
-              //footer 槽位：固定 48 高，加载中/到底/空置三态在同一位置切换
-              //槽位高度恒定，loadingMore 翻转只是原位换内容，不产生列表插入位移
+              //footer 三态槽位（加载中/到底/空置）+ 底部留白：公共组件，槽位高度恒定不产生插入位移
               ListItem() {
-                if (this.vm.loadingMore) {
-                  Row({ space: 8 }) {
-                    LoadingProgress().width(24).height(24);
-                    Text($r('app.string.common_loading')).fontSize(12).fontColor(this.pal().textTertiary);
-                  }
-                  .width('100%')
-                  .height(48)
-                  .justifyContent(FlexAlign.Center);
-                } else if (!this.vm.hasMore) {
-                  Row() {
-                    Text($r('app.string.list_no_more')).fontSize(12).fontColor(this.pal().textTertiary);
-                  }
-                  .width('100%')
-                  .height(48)
-                  .justifyContent(FlexAlign.Center);
-                } else {
-                  //空置态：同样占 48 高，保证三态高度一致
-                  Row().width('100%').height(48);
-                }
+                ListLoadFooter({ loadingMore: this.vm.loadingMore, hasMore: this.vm.hasMore });
               };
 
-              //底部收尾留白：悬浮底栏高 60 + 视觉间距 12，最后一个卡片可完整滚出底栏区域
               ListItem() {
-                Row().height(72).width('100%');
+                ListBottomSpacer();
               };
             }
             .scrollBar(BarState.Off)
@@ -291,90 +275,5 @@ struct TreeArticleListView {
   async doRefresh(): Promise<void> {
     await this.vm.refresh();
     this.isRefreshing = false;
-  }
-
-  pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
-  }
-
-  @Builder
-  LoadingState() {
-    Column({ space: 12 }) {
-      LoadingProgress().width(40).height(40);
-      Text($r('app.string.common_loading')).fontSize(14).fontColor(this.pal().textTertiary);
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
-  }
-
-  @Builder
-  ErrorState() {
-    Column({ space: 16 }) {
-      Text(this.vm.errorMsg)
-        .fontSize(14)
-        .fontColor(this.pal().textSecondary)
-        .textAlign(TextAlign.Center);
-      Button($r('app.string.common_retry')).onClick(() => {
-        this.vm.refresh();
-      });
-    }
-    .width('100%')
-    .layoutWeight(1)
-    .justifyContent(FlexAlign.Center);
-  }
-}
-
-/**
- * 文章卡片：标题/章节/作者行（样式同首页 ArticleItemView，体系页独立持有）
- * @ObjectLink 观察 Article，为后续行内状态变化预留
- */
-@Component
-struct TreeArticleCard {
-  @ObjectLink article: Article;
-  //主题订阅：卡片配色/文字色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
-
-  build() {
-    Column({ space: 6 }) {
-      Text(this.article.title)
-        .fontSize(15)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.pal().textPrimary)
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%');
-      Text(this.article.chapter)
-        .fontSize(12)
-        .fontColor(this.pal().textSecondary)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .width('100%');
-      Row({ space: 12 }) {
-        Text(this.article.author)
-          .fontSize(11)
-          .fontColor(this.pal().textTertiary)
-          .layoutWeight(1)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis });
-        Text(this.article.time)
-          .fontSize(11)
-          .fontColor(this.pal().textTertiary);
-      }
-      .width('100%');
-    }
-    .alignItems(HorizontalAlign.Start)
-    .padding(14)
-    //玻璃卡片三件套（去掉磨砂省滚动高斯采样，稍高不透明度补质感，同首页）
-    .borderRadius(16)
-    .backgroundColor(this.pal().cardBg)
-    .border({ width: 0.5, color: this.pal().cardBorder })
-    .shadow({ radius: 10, color: this.pal().cardShadow, offsetY: 4 })
-    //卡片左右边距随内容滚动，列表区域保持全幅
-    .margin({ left: 12, right: 12 });
-  }
-
-  pal(): ThemePalette {
-    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }

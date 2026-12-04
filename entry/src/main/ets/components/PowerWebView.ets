@@ -1,10 +1,11 @@
 import { webview } from '@kit.ArkWeb';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ScrollBarIndicatorView } from './ScrollBarIndicatorView';
+import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
 /**
  * 增强版 WebView 封装（基于 ArkUI Web 组件）：
- * - 顶部加载进度条：加载中显示（红色细条），加载完成自动隐藏
+ * - 顶部加载进度条：加载中显示（主题色细条），加载完成自动隐藏
  * - 滚动条 + 进度浮标（自绘二合一，见 ScrollBarIndicatorView）：
  *   系统滚动条已隐藏（verticalScrollBarAccess(false)），thumb 与进度浮标由同一张 Canvas、
  *   同一个 percent 画出 → 完全同步（构造保证，无需任何额外同步计算）；
@@ -38,6 +39,16 @@ export struct PowerWebView {
   private hideBadgeTask: number = -1;
   //网页标题变化回调（可选）
   onTitleChange?: (title: string) => void;
+  //主题订阅：进度条/错误覆盖层配色随深浅色切换
+  @StorageProp('themeIsDark') isDark: boolean = false;
+
+  aboutToDisappear(): void {
+    //组件销毁清理：取消待执行的停滚隐藏任务，避免销毁后回调触发
+    if (this.hideBadgeTask >= 0) {
+      clearTimeout(this.hideBadgeTask);
+      this.hideBadgeTask = -1;
+    }
+  }
 
   build() {
     Stack() {
@@ -89,13 +100,13 @@ export struct PowerWebView {
           this.onWebScroll(event.yOffset);
         });
 
-      //顶部进度条：加载期间顶在 Web 左上角
+      //顶部进度条：加载期间顶在 Web 左上角（颜色随主题）
       if (this.loadProgress > 0 && this.loadProgress < 100) {
         Progress({ value: this.loadProgress, total: 100, type: ProgressType.Linear })
           .width('100%')
           .height(2)
-          .color('#E8423F')
-          .backgroundColor('rgba(226,230,238,0.60)')
+          .color(this.pal().accent)
+          .backgroundColor(this.pal().cardBorder)
           .position({ x: 0, y: 0 });
       }
 
@@ -194,20 +205,20 @@ export struct PowerWebView {
   ErrorOverlay() {
     Column({ space: 16 }) {
       Column({ space: 6 }) {
-        Text('页面打不开了')
+        Text($r('app.string.web_load_failed'))
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333');
-        Text('网络开小差了，请检查网络后重试')
+          .fontColor(this.pal().textPrimary);
+        Text($r('app.string.web_load_failed_hint'))
           .fontSize(13)
-          .fontColor('#999999');
+          .fontColor(this.pal().textTertiary);
       }
       .alignItems(HorizontalAlign.Center);
 
-      Button('重新加载')
+      Button($r('app.string.web_retry'))
         .fontSize(14)
         .fontColor(Color.White)
-        .backgroundColor('#E8423F')
+        .backgroundColor(this.pal().accent)
         .borderRadius(20)
         .padding({ left: 24, right: 24, top: 8, bottom: 8 })
         .onClick(() => {
@@ -218,7 +229,11 @@ export struct PowerWebView {
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#F1F4F9');
+    .backgroundColor(this.pal().bgMid);
+  }
+
+  pal(): ThemePalette {
+    return this.isDark ? ThemePalette.dark() : ThemePalette.light();
   }
 }
 

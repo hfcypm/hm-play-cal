@@ -1,5 +1,9 @@
-import localUnitTest from './LocalUnit.test';
+import cookieMergerTests from './CookieMerger.test';
+import userModelTests from './UserModel.test';
+import pagedBufferTests from './PagedBuffer.test';
 
 export default function testsuite() {
-  localUnitTest();
+  cookieMergerTests();
+  userModelTests();
+  pagedBufferTests();
 }

@@ -1,12 +1,15 @@
 import { setStatusBar } from '../common/StatusBarUtil';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { UserManager } from '../common/UserManager';
+import { Routes } from '../common/Routes';
+import { CircleIconButton } from '../components/CircleIconButton';
+import { AuthTextInput } from '../components/AuthTextInput';
 import { BusinessError } from '@kit.BasicServicesKit';
 
 /**
  * 登录页（NavDestination，router_map 注册为 WanLogin）：
- * - 顶栏：玻璃圆钮返回 + 标题
- * - 玻璃卡片表单：用户名/密码（InputType.Password 自带眼睛切换）+ 登录按钮
+ * - 顶栏：玻璃圆钮返回（公共组件 CircleIconButton）+ 标题
+ * - 玻璃卡片表单：用户名/密码（公共组件 AuthTextInput，密码框自带眼睛切换）+ 登录按钮
  * - 客户端校验：用户名 ≥3 字符、密码 ≥6 位，不合法 toast 提示
  * - 登录成功 → toast + pop 回 Mine（Mine 订阅 UserManager 自动刷新用户卡）
  * - onShown 自动退栈：从注册页返回时若已登录（注册即登录），自动 pop 回 Mine
@@ -33,19 +36,11 @@ struct WanLogin {
       Column() {
         //顶栏：玻璃圆钮返回 + 标题
         Row() {
-          Stack() {
-            Image($r('app.media.ic_back'))
-              .width(18)
-              .height(18)
-              .fillColor(this.pal().textPrimary);
-          }
-          .width(36)
-          .height(36)
-          .borderRadius(18)
-          .backgroundColor(this.pal().cardBg)
-          .border({ width: 0.5, color: this.pal().cardBorder })
-          .onClick(() => {
-            this.navPathStack.pop();
+          CircleIconButton({
+            icon: $r('app.media.ic_back'),
+            onCircleClick: () => {
+              this.navPathStack.pop();
+            }
           });
 
           Text($r('app.string.login_title'))
@@ -60,33 +55,17 @@ struct WanLogin {
 
         //表单卡片：玻璃底 + 两个输入框 + 登录按钮
         Column({ space: 14 }) {
-          TextInput({ placeholder: $r('app.string.login_username_hint'), text: this.username })
-            .onChange((value: string) => {
-              this.username = value;
-            })
-            .height(48)
-            .fontSize(15)
-            .fontColor(this.pal().textPrimary)
-            .placeholderColor(this.pal().textTertiary)
-            .placeholderFont({ size: 15 })
-            .backgroundColor(this.inputBg())
-            .borderRadius(12)
-            .padding({ left: 14, right: 14 });
+          AuthTextInput({
+            text: $username,
+            placeholder: $r('app.string.login_username_hint'),
+            isPassword: false
+          });
 
-          TextInput({ placeholder: $r('app.string.login_password_hint'), text: this.password })
-            .onChange((value: string) => {
-              this.password = value;
-            })
-            .type(InputType.Password)
-            .showPasswordIcon(true)
-            .height(48)
-            .fontSize(15)
-            .fontColor(this.pal().textPrimary)
-            .placeholderColor(this.pal().textTertiary)
-            .placeholderFont({ size: 15 })
-            .backgroundColor(this.inputBg())
-            .borderRadius(12)
-            .padding({ left: 14, right: 14 });
+          AuthTextInput({
+            text: $password,
+            placeholder: $r('app.string.login_password_hint'),
+            isPassword: true
+          });
 
           Button($r('app.string.login_submit'))
             .width('100%')
@@ -118,7 +97,7 @@ struct WanLogin {
           .margin({ top: 20 })
           .padding(8)
           .onClick(() => {
-            this.navPathStack.pushPath({ name: 'WanRegister' });
+            this.navPathStack.pushPath({ name: Routes.WAN_REGISTER });
           });
       }
       .alignItems(HorizontalAlign.Center)
@@ -163,11 +142,6 @@ struct WanLogin {
     } finally {
       this.submitting = false;
     }
-  }
-
-  //输入框底色：随主题取"比卡片再沉半档"的浅/深底
-  inputBg(): string {
-    return this.isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.72)';
   }
 
   pal(): ThemePalette {

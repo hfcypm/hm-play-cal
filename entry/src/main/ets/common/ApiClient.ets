@@ -1,28 +1,19 @@
-import { HttpClient, LoggingInterceptor, RetryInterceptor, HeaderInterceptor } from 'network';
+import { HttpClient, LoggingInterceptor, RetryInterceptor } from 'network';
 import { CookieInterceptor } from './CookieInterceptor';
+import { NoopInterceptor } from './NoopInterceptor';
+import { AppConfig } from './AppConfig';
 
 /**
- * 应用级客户端：框架（network 模块）只提供能力，业务配置权在这边
- * baseUrl/超时/拦截器按业务定制，全 app 复用这一个实例
- */
-export const apiClient: HttpClient = HttpClient.builder()
-  .setBaseUrl('https://httpbin.org')
-  .setConnectTimeout(10000)
-  .setReadTimeout(15000)
-  .addInterceptor(new HeaderInterceptor({ 'x-platform': 'HarmonyOS' }))
-  .addInterceptor(new LoggingInterceptor())
-  .addInterceptor(new RetryInterceptor(2, 500))
-  .build();
-
-/**
- * wanandroid 客户端：不同后端 = 不同 baseUrl = 独立客户端实例
+ * wanandroid 客户端：baseUrl/超时/重试等配置统一收口 AppConfig
  * CookieInterceptor 挂链首位（先加先执行）：请求前注入登录 cookie、响应后合并 set-cookie
+ * LoggingInterceptor 受 AppConfig.NETWORK_LOG_ENABLED 控制（关闭时用 NoopInterceptor
+ * 占位保持链结构一致）：日志可能含 cookie 敏感头，发版前必须关闭
  */
 export const wanClient: HttpClient = HttpClient.builder()
-  .setBaseUrl('https://www.wanandroid.com')
-  .setConnectTimeout(10000)
-  .setReadTimeout(15000)
+  .setBaseUrl(AppConfig.WAN_BASE_URL)
+  .setConnectTimeout(AppConfig.CONNECT_TIMEOUT_MS)
+  .setReadTimeout(AppConfig.READ_TIMEOUT_MS)
   .addInterceptor(new CookieInterceptor())
-  .addInterceptor(new LoggingInterceptor())
-  .addInterceptor(new RetryInterceptor(2, 500))
+  .addInterceptor(AppConfig.NETWORK_LOG_ENABLED ? new LoggingInterceptor() : new NoopInterceptor())
+  .addInterceptor(new RetryInterceptor(AppConfig.RETRY_COUNT, AppConfig.RETRY_INTERVAL_MS))
   .build();

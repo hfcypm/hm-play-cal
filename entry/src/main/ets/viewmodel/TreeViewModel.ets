@@ -1,6 +1,6 @@
-import { HttpError } from 'network';
 import { treeRepo } from '../data/tree/TreeRepository';
 import { TreeChapter } from '../data/tree/TreeChapter';
+import { errorDisplayText } from '../common/ErrorText';
 
 /**
  * 体系页 ViewModel：一级分类全量加载（接口无分页），黑板报宫格渲染
@@ -10,14 +10,14 @@ import { TreeChapter } from '../data/tree/TreeChapter';
 @Observed
 export class TreeViewModel {
   chapters: TreeChapter[] = [];
-  errorMsg: string = '';
+  errorMsg: ResourceStr = '';
 
   async load(): Promise<void> {
     this.errorMsg = '';
     try {
       this.chapters = await treeRepo.getTrees();
     } catch (error) {
-      this.errorMsg = (error as HttpError).toString();
+      this.errorMsg = errorDisplayText(error);
     }
   }
 }
