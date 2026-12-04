@@ -11,3 +11,4 @@ Q/node_modules
 **/.test
 .codegenie
 /.cache
+.deveco
