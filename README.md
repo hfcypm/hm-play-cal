@@ -52,6 +52,7 @@ entry/src/main/ets/
 │   ├── CircleIconButton   # 玻璃圆形图标按钮（各二级页顶栏共用）
 │   ├── AuthTextInput      # 登录/注册表单输入框
 │   ├── PowerWebView       # Web 容器：进度条/自绘滚动条/错误重试/安全加固
+│   ├── SkinPickerCard     # 节日皮肤选择器卡片（从 Mine.ets 抽离，含色板预览/注册表）
 │   └── ScrollBarIndicatorView
 ├── viewmodel/             # @Observed VM：分页游标、竞态守卫、IDataSource
 │   └── DataChangeNotifier # LazyForEach 监听器注册与变化通知（组合复用）
@@ -61,6 +62,7 @@ entry/src/main/ets/
 │   └── project/  tree/  user/          # 各业务域仓库与 DTO
 └── common/                # 基础设施
     ├── AppConfig          # 环境配置收口：baseUrl/超时/重试；日志开关按包签名类型自动判定
+    ├── AppStorageKeys     # AppStorage 总线键唯一定义处（themeIsDark/paletteEpoch/wanLogged/wanUser），禁裸键
     ├── ApiClient          # wanClient 单例（拦截器链：cookie → 日志(debug) → 重试）
     ├── CookieInterceptor / CookieMerger  # cookie 接管：拦截器 + 合并/过期纯函数（可单测）
     ├── Prefs              # Preferences 封装（init 后同步取值，失败降级默认值）
@@ -76,7 +78,7 @@ entry/src/main/ets/
     ├── NoopInterceptor    # 日志关闭时的拦截器占位（保持链结构一致）
     └── StatusBarUtil
 tools/
-└── repo_check.py          # 仓库一致性自检（无需 SDK，CI 直接可跑）
+└── repo_check.py          # 仓库一致性自检（8 项，无需 SDK，CI 直接可跑）
 ```
 
 ### 关键机制
@@ -152,9 +154,13 @@ play_tabs 页签配置完整、已删模块死引用。已接入 GitHub Actions�
 ## 开发约定
 
 - **新增页面路由**：`router_map.json` 加一条 + `common/Routes.ets` 加一个常量，页面内禁止裸写路由名字符串。
+- **AppStorage 键**：一律 `AppStorageKeys` 常量（`@StorageProp(KEY_...)` / `AppStorage.setOrCreate(KEY_...)`），
+  禁止裸字符串键——`repo_check` 第 7 项白名单校验（裸键/未定义 KEY_ 常量都会 CI 红）；
+  组件订阅 KEY_PALETTE_EPOCH 必须配套一处 `const revision = this.paletteEpoch` 渲染锚点（`repo_check` 第 8 项核验）。
 - **新增节日皮肤**：`SkinConfig.SKIN_IDS` 加 id + `rawfile/skin_palettes.json` 加 light/dark 两段
-  （字段名与 theme_palette.json 同形）+ `Mine.ets` 的 SKIN_LABELS/SKIN_DESCS 注册表各加一行
-  + 中英文 string.json 各两条文案（repo_check 校验两侧键对齐）。
+  （字段名与 theme_palette.json 同形、16 字段齐全）+ `components/SkinPickerCard.ets` 的
+  SKIN_LABELS/SKIN_DESCS 注册表各加一行 + 中英文 string.json 各两条文案。
+  三件套一致性与调色板字段齐全性由 `tools/repo_check.py` 第 6 项交叉校验（错配直接 CI 红）。
 - **新增底 tab**：`rawfile/play_tabs.json` 加一条 + `media` 放单色 SVG + `PlayTabConfig` 两个注册表各加一行
   + `PlayHM.TabPageBuild` 加分支（`tools/repo_check.py` 会校验四者齐备）。
 - **网络配置**：baseUrl/超时/重试只改 `common/AppConfig.ets`；日志开关按包签名自动判定，勿手工常开。

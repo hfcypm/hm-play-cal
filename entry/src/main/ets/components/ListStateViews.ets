@@ -1,6 +1,7 @@
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { Dimens } from '../common/Dimens';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 列表公共状态视图：加载态/错误态/列表尾部槽位/底部留白
  * 首页、项目、体系、体系详情四个列表页共用，消除各页重复的 @Builder 副本；
@@ -11,10 +12,10 @@ import { Dimens } from '../common/Dimens';
 @Component
 export struct ListLoadingView {
   //主题订阅：加载文案配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     Column({ space: 12 }) {
@@ -42,10 +43,10 @@ export struct ListErrorView {
   onRetry: () => void = () => {
   };
   //主题订阅：错误文案配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     Column({ space: 16 }) {
@@ -81,10 +82,10 @@ export struct ListLoadFooter {
   //是否还有更多
   hasMore: boolean = true;
   //主题订阅：footer 文案配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     if (this.loadingMore) {

@@ -10,6 +10,7 @@ import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
 import { ArticleCard } from '../components/ArticleCard';
 import { CircleIconButton } from '../components/CircleIconButton';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 体系详情页（NavDestination，router_map 注册为 TreeDetail）：
  * - 顶栏：玻璃圆钮返回（公共组件）+ 一级分类名
@@ -45,10 +46,10 @@ struct TreeDetail {
   scroller: Scroller = new Scroller();
   navPathStack: NavPathStack = new NavPathStack();
   //主题订阅：页面渐变/胶囊/文字配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     NavDestination() {

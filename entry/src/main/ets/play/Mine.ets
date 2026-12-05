@@ -6,14 +6,17 @@ import {
   THEME_MODE_LIGHT,
   THEME_MODE_DARK
 } from '../common/ThemeManager';
-import { UserManager, STORAGE_LOGGED, STORAGE_USER } from '../common/UserManager';
+import { UserManager } from '../common/UserManager';
 import { Routes } from '../common/Routes';
 import { Dimens } from '../common/Dimens';
 import { User } from '../data/user/User';
 import { i18n } from '@kit.LocalizationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { SkinPickerCard } from '../components/SkinPickerCard';
 
+
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK, KEY_WAN_LOGGED, KEY_WAN_USER } from '../common/AppStorageKeys';
 const TAG: string = 'Mine';
 
 /** 用户自记的语言选择键：系统 setAppPreferredLanguage 只存最终语言，"跟随系统"意图需自己记 */
@@ -41,51 +44,28 @@ class ThemeOption {
   }
 }
 
-/** 节日皮肤 id → 名称文案注册表（i18n：base 中文 / en_US 英文；与 SkinConfig.SKIN_IDS 一一对应） */
-const SKIN_LABELS: Record<string, Resource> = {
-  'none': $r('app.string.skin_none'),
-  'spring-festival': $r('app.string.skin_spring_festival'),
-  'christmas': $r('app.string.skin_christmas'),
-  'halloween': $r('app.string.skin_halloween'),
-  'mid-autumn': $r('app.string.skin_mid_autumn'),
-  'qixi': $r('app.string.skin_qixi'),
-  'duanwu': $r('app.string.skin_duanwu')
-};
-
-/** 节日皮肤 id → 描述文案注册表（选择器行副文案，同 PlayTabConfig 注册表模式） */
-const SKIN_DESCS: Record<string, Resource> = {
-  'none': $r('app.string.skin_none_desc'),
-  'spring-festival': $r('app.string.skin_spring_festival_desc'),
-  'christmas': $r('app.string.skin_christmas_desc'),
-  'halloween': $r('app.string.skin_halloween_desc'),
-  'mid-autumn': $r('app.string.skin_mid_autumn_desc'),
-  'qixi': $r('app.string.skin_qixi_desc'),
-  'duanwu': $r('app.string.skin_duanwu_desc')
-};
-
 /**
  * 我 tab（PlayHM 第 5 页签）：
  * - 玻璃用户卡：已登录 = 头像首字母圆 + 昵称 + 积分/等级/排名三统计 + 退出登录；
  *   未登录 = 占位头像 + 去登录 CTA
  * - 设置卡：语言行（bindPopup 三选：跟随系统/简体中文/English，setAppPreferredLanguage 冷启动生效）
  *   与主题行（bindPopup 三选：跟随系统/普通/夜间，ThemeManager 切调色板即时生效）
- * - 节日皮肤卡：7 套皮肤（原版 + 春节/圣诞/万圣节/中秋/七夕/端午）竖排选择器，
- *   色板用真实配色画迷你界面（预览即真实），点一下全站即时切换、重启保持
- *   （ThemeManager.setSkin，与主题三态正交叠加；同步自 next-play-hm「节日皮肤」功能）
+ * - 节日皮肤卡：components/SkinPickerCard.ets（7 套皮肤竖排选择器，预览即真实配色，
+ *   点一下全站即时切换、重启保持；ThemeManager.setSkin，与主题三态正交叠加）
  * - 登录态经 AppStorage 订阅（'wanLogged'/'wanUser'）：登录/注册/退出（可能在登录/注册页发生）
  *   由 UserManager 发布，本页 @StorageProp 即时刷新，无需页面间传引用
- * - @StorageProp('themeIsDark') 订阅主题：深浅色即时切换
+ * - @StorageProp(KEY_THEME_IS_DARK) 订阅主题：深浅色即时切换
  */
 @Component
 export struct Mine {
   navPathStack: NavPathStack = new NavPathStack();
   //登录态订阅：UserManager publish 到 AppStorage，本页即时刷新
-  @StorageProp(STORAGE_LOGGED) logged: boolean = false;
-  @StorageProp(STORAGE_USER) user: User | null = null;
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_WAN_LOGGED) logged: boolean = false;
+  @StorageProp(KEY_WAN_USER) user: User | null = null;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
   //语言/主题菜单弹层开关
   @State langMenuVisible: boolean = false;
   @State themeMenuVisible: boolean = false;
@@ -285,67 +265,8 @@ export struct Mine {
         .shadow({ radius: 16, color: this.pal().cardShadow, offsetY: 6 })
         .margin({ top: 14 });
 
-        //节日皮肤卡：7 套皮肤竖排选择器，点一下全站即时切换（与 Web 端 SkinPicker 卡片同构）
-        //选中态 = accent 描边 + 对勾双通道表达（不只靠颜色）；色板用真实配色画迷你界面
-        Column() {
-          //标题行：节日皮肤 + 副标题
-          Row() {
-            Text($r('app.string.skin_title'))
-              .fontSize(15)
-              .fontColor(this.pal().textPrimary);
-            Blank();
-            Text($r('app.string.skin_subtitle'))
-              .fontSize(12)
-              .fontColor(this.pal().textTertiary);
-          }
-          .width('100%')
-          .padding({ left: 8, right: 8, top: 14, bottom: 6 });
-
-          //皮肤行：色板 + 名称/描述 + 选中对勾（id 列表来自 SkinConfig.SKIN_IDS，'none' 固定第一）
-          ForEach(ThemeManager.getSkinIds(), (skinId: string) => {
-            Row({ space: 12 }) {
-              this.SkinSwatch(skinId);
-              Column({ space: 2 }) {
-                Text(this.skinLabel(skinId))
-                  .fontSize(14)
-                  .fontWeight(ThemeManager.getSkin() === skinId ? FontWeight.Medium : FontWeight.Normal)
-                  .fontColor(ThemeManager.getSkin() === skinId
-                    ? this.pal().textPrimary : this.pal().textSecondary);
-                Text(this.skinDesc(skinId))
-                  .fontSize(11)
-                  .fontColor(this.pal().textTertiary)
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis });
-              }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start);
-              if (ThemeManager.getSkin() === skinId) {
-                Image($r('sys.media.ohos_ic_public_ok'))
-                  .width(16)
-                  .height(16)
-                  .fillColor(this.pal().accent);
-              }
-            }
-            .width('100%')
-            .padding({ left: 10, right: 12, top: 8, bottom: 8 })
-            .borderRadius(14)
-            .border({
-              width: ThemeManager.getSkin() === skinId ? 1 : 0,
-              color: this.pal().accent
-            })
-            .backgroundColor(ThemeManager.getSkin() === skinId ? this.pal().cardBg : Color.Transparent)
-            .onClick(() => {
-              this.selectSkin(skinId);
-            });
-          }, (skinId: string) => `skin_${skinId}`);
-        }
-        .width('100%')
-        .padding({ left: 8, right: 8, bottom: 10 })
-        .borderRadius(20)
-        .backgroundColor(this.pal().cardBg)
-        .border({ width: 0.5, color: this.pal().cardBorder })
-        .shadow({ radius: 16, color: this.pal().cardShadow, offsetY: 6 })
-        .margin({ top: 14 });
+        //节日皮肤选择器（独立组件，见 components/SkinPickerCard.ets）
+        SkinPickerCard();
 
         //底部收尾留白：给悬浮底栏（72）+ 固定底部的退出按钮（~66 + 间距）让位，
         //内容滚动到头时最后一张卡也能完整露出
@@ -482,85 +403,6 @@ export struct Mine {
     .backgroundBlurStyle(BlurStyle.COMPONENT_THIN)
     .border({ width: 0.5, color: this.pal().cardBorder })
     .shadow({ radius: 24, color: this.pal().cardShadow, offsetY: 6 });
-  }
-
-  //皮肤色板：用该皮肤在当前深浅模式下的真实生效配色画迷你界面
-  //（背景渐变 + 标题条/文本行 + 卡片 + 强调色圆点——"预览即真实"，同 Web 端 skin-swatch）
-  @Builder
-  SkinSwatch(skinId: string) {
-    Stack({ alignContent: Alignment.TopStart }) {
-      //背景渐变：皮肤 bgTop → bgMid → bgBottom
-      Column()
-        .width('100%')
-        .height('100%')
-        .linearGradient({
-          angle: 135,
-          colors: [
-            [ThemeManager.previewPalette(skinId, this.isDark).bgTop, 0.0],
-            [ThemeManager.previewPalette(skinId, this.isDark).bgMid, 0.5],
-            [ThemeManager.previewPalette(skinId, this.isDark).bgBottom, 1.0]
-          ]
-        });
-      //迷你标题条 + 文本行
-      Column() {
-        Column()
-          .width(20)
-          .height(4)
-          .borderRadius(2)
-          .backgroundColor(ThemeManager.previewPalette(skinId, this.isDark).textPrimary)
-          .opacity(0.8);
-        Column()
-          .width(30)
-          .height(3)
-          .borderRadius(1.5)
-          .backgroundColor(ThemeManager.previewPalette(skinId, this.isDark).textSecondary)
-          .opacity(0.6)
-          .margin({ top: 3 });
-      }
-      .margin({ left: 5, top: 5 });
-      //迷你卡片 + 强调色圆点
-      Column()
-        .width(46)
-        .height(14)
-        .borderRadius(5)
-        .backgroundColor(ThemeManager.previewPalette(skinId, this.isDark).cardBg)
-        .border({
-          width: 0.5,
-          color: ThemeManager.previewPalette(skinId, this.isDark).cardBorder
-        })
-        .position({ x: 5, y: 21 });
-      Column()
-        .width(8)
-        .height(8)
-        .borderRadius(4)
-        .backgroundColor(ThemeManager.previewPalette(skinId, this.isDark).accent)
-        .position({ x: 9, y: 24 });
-    }
-    .width(56)
-    .height(40)
-    .borderRadius(10)
-    .clip(true)
-    .border({ width: 0.5, color: this.pal().cardBorder });
-  }
-
-  /** 选皮肤：校验/持久化/发布由 ThemeManager 收口，全站即时重着色（paletteEpoch 递增驱动） */
-  selectSkin(skinId: string): void {
-    if (ThemeManager.getSkin() === skinId) {
-      return;
-    }
-    ThemeManager.setSkin(skinId);
-  }
-
-  //皮肤名称文案：id → 资源注册表（同 PlayTabConfig 模式），未知 id 回落原版文案
-  skinLabel(skinId: string): Resource {
-    const label: Resource | undefined = SKIN_LABELS[skinId];
-    return label !== undefined ? label : $r('app.string.skin_none');
-  }
-
-  //皮肤描述文案：id → 资源注册表，未知 id 回落原版描述
-  skinDesc(skinId: string): Resource {
-    const desc: Resource | undefined = SKIN_DESCS[skinId];
-    return desc !== undefined ? desc : $r('app.string.skin_none_desc');
   }
 
   /** 选语言：setAppPreferredLanguage 冷启动生效，选择意图自己持久化，toast 提示需重启 */

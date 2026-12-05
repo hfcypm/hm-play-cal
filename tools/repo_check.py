@@ -44,7 +44,7 @@ def strip_json_comments(text):
 
 
 # ---------- 1. 字符串资源对齐 ----------
-print('[1/5] 字符串资源 base ↔ en_US 对齐')
+print('[1/8] 字符串资源 base ↔ en_US 对齐')
 
 
 def string_keys(path):
@@ -64,7 +64,7 @@ if not missing_en and not extra_en:
     ok(f'base/en_US 各 {len(base_keys)} 键对齐')
 
 # ---------- 2. 路由名 ↔ Routes.ets ----------
-print('[2/5] router_map.json ↔ Routes.ets 对应')
+print('[2/8] router_map.json ↔ Routes.ets 对应')
 router_map = json.loads(strip_json_comments(
     read(os.path.join(RES, 'base', 'profile', 'router_map.json'))))
 route_names = {e['name'] for e in router_map['routerMap']}
@@ -76,7 +76,7 @@ else:
     ok(f'{len(route_names)} 条路由双向一致')
 
 # ---------- 3. 相对 import 可解析 ----------
-print('[3/5] .ets 相对 import 解析')
+print('[3/8] .ets 相对 import 解析')
 bad_imports = []
 for dirpath, _, files in os.walk(ETS_ROOT):
     for f in files:
@@ -102,7 +102,7 @@ else:
     ok('全部相对 import 可解析')
 
 # ---------- 4. play_tabs.json ↔ PlayHM 分发 ↔ 注册表 ----------
-print('[4/5] play_tabs.json 页签完整性')
+print('[4/8] play_tabs.json 页签完整性')
 tabs = json.loads(read(os.path.join(RES, 'rawfile', 'play_tabs.json')))['tabs']
 playhm = read(os.path.join(MAIN_ETS, 'pages', 'PlayHM.ets'))
 tabconfig = read(os.path.join(MAIN_ETS, 'common', 'PlayTabConfig.ets'))
@@ -118,7 +118,7 @@ if not failures:
     ok(f'{len(tabs)} 个页签配置完整')
 
 # ---------- 5. 已删模块残留引用 ----------
-print('[5/5] 已删模块残留引用')
+print('[5/8] 已删模块残留引用')
 dead_patterns = [
     (r"from\s+'[^']*play/Official'", 'Official 页已移除'),
     (r"from\s+'[^']*play/NetTest'", 'NetTest 已移除'),
@@ -139,6 +139,109 @@ for dirpath, _, files in os.walk(ETS_ROOT):
                 found_dead = True
 if not found_dead:
     ok('无残留引用')
+
+# ---------- 6. 节日皮肤三件套交叉校验 ----------
+print('[6/8] 节日皮肤三件套交叉校验（SKIN_IDS ↔ 调色板 JSON ↔ 选择器注册表 ↔ 双语文案）')
+before_6 = len(failures)
+skin_cfg = read(os.path.join(MAIN_ETS, 'common', 'SkinConfig.ets'))
+m = re.search(r'SKIN_IDS[^=]*=\s*\[([^\]]*)\]', skin_cfg)
+skin_ids = re.findall(r"'([^']+)'", m.group(1)) if m else []
+skin_all = set(skin_ids)
+skin_with_data = skin_all - {'none'}
+# 6.1 调色板 JSON：键集合 = SKIN_IDS 去掉原版，且每段 light/dark 的 16 字段与 ThemePalette 同形齐全
+palettes = json.loads(read(os.path.join(RES, 'rawfile', 'skin_palettes.json')))
+pal_keys = set(palettes.keys())
+if pal_keys != skin_with_data:
+    fail(f'皮肤注册不一致: SKIN_IDS(去原版)={sorted(skin_with_data)} 调色板JSON={sorted(pal_keys)}')
+core_16 = {'bgTop', 'bgMid', 'bgBottom', 'cardBg', 'cardBorder', 'cardShadow',
+           'textPrimary', 'textSecondary', 'textTertiary', 'accent', 'idle',
+           'pillBg', 'pillShadow', 'barBg', 'barBorder', 'barShadow'}
+for sid, pair in palettes.items():
+    if not isinstance(pair, dict):
+        fail(f'皮肤 {sid}: 配置段不是对象')
+        continue
+    for seg in ('light', 'dark'):
+        seg_keys = set((pair.get(seg) or {}).keys())
+        miss = core_16 - seg_keys
+        if miss:
+            fail(f'皮肤 {sid}.{seg} 缺调色板字段 {sorted(miss)}')
+# 6.2 选择器注册表（components/SkinPickerCard.ets）：两个注册表的键集合 = 全部 SKIN_IDS
+picker_path = os.path.join(MAIN_ETS, 'components', 'SkinPickerCard.ets')
+picker = read(picker_path) if os.path.exists(picker_path) else ''
+for reg in ('SKIN_LABELS', 'SKIN_DESCS'):
+    m2 = re.search(reg + r'[^=]*=\s*{([^}]*)}', picker)
+    keys = set(re.findall(r"'([^']+)'\s*:", m2.group(1))) if m2 else set()
+    if keys != skin_all:
+        fail(f'{reg} 键 {sorted(keys)} ≠ SKIN_IDS {sorted(skin_all)}')
+# 6.3 zh/en string.json：每个皮肤 id 对应两个键（skin_<id: -→_> 及 _desc），附加 title/subtitle
+need = {'skin_title', 'skin_subtitle'}
+for sid in skin_all:
+    flat = 'skin_' + sid.replace('-', '_')
+    need.add(flat)
+    need.add(flat + '_desc')
+for loc in ('base', 'en_US'):
+    miss = sorted(need - string_keys(os.path.join(RES, loc, 'element', 'string.json')))
+    if miss:
+        fail(f'{loc} string.json 缺少皮肤文案键: {miss}')
+if len(failures) == before_6:
+    ok(f'{len(skin_ids)} 套皮肤三件套一致（调色板 {len(palettes)} 套 × light/dark 16 字段齐全，双语文案齐备）')
+
+# ---------- 7. AppStorage 键白名单 ----------
+print('[7/8] AppStorage 键白名单')
+known_keys = {'themeIsDark', 'paletteEpoch', 'wanLogged', 'wanUser'}
+keys_src = read(os.path.join(MAIN_ETS, 'common', 'AppStorageKeys.ets'))
+consts = dict(re.findall(r"export const (\w+): string = '([^']+)';", keys_src))
+found_keys = set()
+bad_refs = []
+for dirpath, _, files in os.walk(ETS_ROOT):
+    for f in files:
+        if not f.endswith('.ets'):
+            continue
+        p = os.path.join(dirpath, f)
+        src = read(p)
+        rel = os.path.relpath(p, ROOT)
+        # 7.1 裸字符串键：@StorageProp('x') / AppStorage.setOrCreate('x') 等，一律视为未收口
+        for m3 in re.finditer(r"@Storage(?:Prop|Link)\('([^']+)'\)", src):
+            bad_refs.append(f'{rel}: @StorageProp(\'{m3.group(1)}\') 裸字符串键，应走 AppStorageKeys 常量')
+        for m4 in re.finditer(r"AppStorage\.(?:setOrCreate|get|getOrCreate|delete|link|prop|setAndLink|setAndProp)\('([^']+)'", src):
+            bad_refs.append(f'{rel}: AppStorage 调用传裸键 \'{m4.group(1)}\'，应走 AppStorageKeys 常量')
+        # 7.2 常量引用：必须是 AppStorageKeys 里已定义的名字，值落入已知白名单
+        for m5 in re.finditer(r"(?:@Storage(?:Prop|Link)|AppStorage\.(?:setOrCreate|get|getOrCreate|delete|link|prop|setAndLink|setAndProp))\(([A-Za-z_]\w*)[,)]", src):
+            ref = m5.group(1)
+            if ref in consts:
+                found_keys.add(consts[ref])
+            elif ref.startswith('KEY_'):
+                bad_refs.append(f'{rel}: 引用了未定义的键常量 {ref}')
+            else:
+                bad_refs.append(f'{rel}: 键参数 {ref} 既不是 KEY_ 常量也不是裸字面量（禁止）')
+for r in bad_refs:
+    fail(r)
+unknown = sorted(found_keys - known_keys)
+if unknown:
+    fail(f'未知 AppStorage 键: {unknown}（需入 AppStorageKeys 并登记白名单）')
+if not bad_refs and not unknown:
+    ok(f'AppStorage 键全部收口（总线键 {sorted(known_keys)}）')
+
+# ---------- 8. paletteEpoch 锚点守恒 ----------
+print('[8/8] paletteEpoch 发布计数锚点守恒')
+total_members = total_anchors = 0
+mismatch = []
+for dirpath, _, files in os.walk(ETS_ROOT):
+    for f in files:
+        if not f.endswith('.ets'):
+            continue
+        p = os.path.join(dirpath, f)
+        src = read(p)
+        members = src.count('@StorageProp(KEY_PALETTE_EPOCH)') + src.count("@StorageProp('paletteEpoch')")
+        anchors = src.count('const revision: number = this.paletteEpoch;')
+        if members != anchors:
+            mismatch.append(f'{os.path.relpath(p, ROOT)}: 订阅 {members} ≠ 锚点 {anchors}（切皮肤可能静默不刷新）')
+        total_members += members
+        total_anchors += anchors
+for mm in mismatch:
+    fail(mm)
+if not mismatch:
+    ok(f'{total_members} 处订阅配 {total_anchors} 处 pal() 锚点（切皮肤深浅不变时全站重着色的保障）')
 
 # ---------- 汇总 ----------
 print()

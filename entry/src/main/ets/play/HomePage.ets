@@ -10,6 +10,7 @@ import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
   from '../components/ListStateViews';
 import { ArticleCard } from '../components/ArticleCard';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 首页（博文 tab）：banner + 文章多类型单列表
  * HomePage：页面壳——持有 VM、生命周期触发，转发导航栈给 HomeView
@@ -47,10 +48,10 @@ struct HomeView {
   //banner 是否可见：驱动 Swiper.autoPlay，滑出停止轮播、回到顶部恢复
   @State bannerVisible: boolean = true;
   //主题订阅：页面渐变配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     Column() {

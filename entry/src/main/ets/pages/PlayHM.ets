@@ -9,6 +9,7 @@ import { Dimens } from '../common/Dimens';
 import { TabItem, loadPlayTabs } from '../common/PlayTabConfig';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 @Entry
 @Component
 struct PlayHM {
@@ -26,9 +27,9 @@ struct PlayHM {
   //新增页签：json 加一条 + media 放一个 SVG + 两个注册表加一行 + TabPageBuild 加一个分支
   @State tabs: TabItem[] = [];
   //主题订阅：深浅色切换时底栏调色板 + 状态栏同步刷新
-  @StorageProp('themeIsDark') @Watch('onThemeChange') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) @Watch('onThemeChange') isDark: boolean = false;
   //主题/皮肤发布计数：切皮肤深浅不变时 themeIsDark 不动，@Watch 驱动状态栏跟随新调色板刷新
-  @StorageProp('paletteEpoch') @Watch('onPaletteChange') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) @Watch('onPaletteChange') paletteEpoch: number = 0;
   //系统深色监听（跟随系统模式喂 ThemeManager）
   darkListener: mediaquery.MediaQueryListener | null = null;
 

@@ -1,5 +1,6 @@
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 登录/注册表单输入框：统一高度/字号/圆角/主题底色
  * 密码框经 isPassword 开启密码类型与眼睛切换图标
@@ -14,10 +15,10 @@ export struct AuthTextInput {
   //是否密码输入
   isPassword: boolean = false;
   //主题订阅：文字/占位/底色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     TextInput({ placeholder: this.placeholder, text: this.text })

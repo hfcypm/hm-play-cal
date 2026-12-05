@@ -6,6 +6,7 @@ import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { ListLoadingView, ListErrorView } from '../components/ListStateViews';
 import { Dimens } from '../common/Dimens';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 体系页（体系 tab）：一级分类黑板报宫格
  * System：页面壳——持有 VM、生命周期触发，转发导航栈给内容视图
@@ -19,10 +20,10 @@ export struct System {
   //导航栈由 PlayHM 传入：卡片点击 push 体系详情页
   navPathStack: NavPathStack = new NavPathStack();
   //主题订阅：页面渐变/标题配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   aboutToAppear(): void {
     this.vm.load();
@@ -140,10 +141,10 @@ struct TreeChapterCard {
   //分类数据：ForEach 创建时注入，之后只读（章节不可变，普通成员即可）
   chapter: TreeChapter = new TreeChapter(-1, '', []);
   //主题订阅：卡片配色/文字色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     Column({ space: 10 }) {

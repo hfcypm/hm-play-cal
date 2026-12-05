@@ -4,6 +4,7 @@ import { setStatusBar } from '../common/StatusBarUtil';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { CircleIconButton } from '../components/CircleIconButton';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * Web 详情页（NavDestination，router_map 注册为 WebDetail）：
  * - 顶栏：玻璃圆钮返回（公共组件）+ 居中标题（列表页带来）+ 右上三圆点菜单钮
@@ -28,10 +29,10 @@ struct WebDetail {
   navPathStack: NavPathStack = new NavPathStack();
   webController: webview.WebviewController = new webview.WebviewController();
   //主题订阅：顶栏/菜单配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
   //字号档位表：小 90 / 中 100（默认）/ 大 120
   fontOptions: FontSizeOption[] = [
     new FontSizeOption($r('app.string.font_size_small'), 90),

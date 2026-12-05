@@ -13,6 +13,7 @@ import {
   skinOverrideFor
 } from './SkinConfig';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from './AppStorageKeys';
 const TAG: string = 'ThemeManager';
 
 /** 主题模式：0 跟随系统 / 1 普通模式 / 2 夜间模式（持久化 'theme_mode'） */
@@ -332,10 +333,10 @@ export class ThemeManager {
       : ThemeManager.mode === THEME_MODE_LIGHT ? false : ThemeManager.systemDark;
     if (dark !== ThemeManager.isDark) {
       ThemeManager.isDark = dark;
-      AppStorage.setOrCreate('themeIsDark', dark);
+      AppStorage.setOrCreate(KEY_THEME_IS_DARK, dark);
     }
     //发布计数递增：切皮肤不改变深浅时 themeIsDark 不动，组件凭 'paletteEpoch' 变化保证重着色
     ThemeManager.epoch += 1;
-    AppStorage.setOrCreate('paletteEpoch', ThemeManager.epoch);
+    AppStorage.setOrCreate(KEY_PALETTE_EPOCH, ThemeManager.epoch);
   }
 }

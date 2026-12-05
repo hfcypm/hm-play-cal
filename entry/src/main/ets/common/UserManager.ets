@@ -4,15 +4,11 @@ import { User } from '../data/user/User';
 import { UserRepository, userRepo } from '../data/user/UserRepository';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
+import { KEY_WAN_LOGGED, KEY_WAN_USER } from './AppStorageKeys';
 const TAG: string = 'UserManager';
 
 /** 用户数据持久化键（Preferences 'main_store' 内，存 User.toJson()） */
 export const USER_KEY: string = 'wan_user';
-
-/** 登录态 AppStorage 键：Mine 页 @StorageProp 订阅刷新 */
-export const STORAGE_LOGGED: string = 'wanLogged';
-/** 当前用户 AppStorage 键：值替换式发布（User 不可变，整体换新实例） */
-export const STORAGE_USER: string = 'wanUser';
 
 /**
  * 用户管理器（单例）：登录态的唯一事实来源
@@ -98,11 +94,11 @@ export class UserManager {
   /** 登录态发布到 AppStorage：@StorageProp 订阅方（Mine 页）即时刷新 */
   private static publish(): void {
     const instance: UserManager = UserManager.getInstance();
-    AppStorage.setOrCreate(STORAGE_LOGGED, instance.logged);
+    AppStorage.setOrCreate(KEY_WAN_LOGGED, instance.logged);
     if (instance.user !== null) {
-      AppStorage.setOrCreate(STORAGE_USER, instance.user);
+      AppStorage.setOrCreate(KEY_WAN_USER, instance.user);
     } else {
-      AppStorage.delete(STORAGE_USER);
+      AppStorage.delete(KEY_WAN_USER);
     }
   }
 
