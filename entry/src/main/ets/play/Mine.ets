@@ -14,6 +14,7 @@ import { i18n } from '@kit.LocalizationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { SkinPickerCard } from '../components/SkinPickerCard';
+import { tabBarCollapse } from '../common/TabBarCollapse';
 
 
 import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK, KEY_WAN_LOGGED, KEY_WAN_USER } from '../common/AppStorageKeys';
@@ -282,7 +283,11 @@ export struct Mine {
       .width('100%')
       .height('100%')
       .edgeEffect(EdgeEffect.Spring)
-      .align(Alignment.Top);
+      .align(Alignment.Top)
+      //滚动上划即收缩底栏，回到顶部展开
+      .onScroll((offset: number) => {
+        tabBarCollapse.report(offset);
+      });
 
       //退出登录（仅登录态可见）：Stack 底部对齐固定在页面最底部，
       //距底 = 悬浮底栏总高（栏高+离底距离）+ 视觉间距，悬于导航 tabs 之上不重叠；

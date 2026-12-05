@@ -4,6 +4,7 @@ import pagedBufferTests from './PagedBuffer.test';
 import generationGuardTests from './GenerationGuard.test';
 import skinConfigTests from './SkinConfig.test';
 import articleMapperTests from './ArticleMapper.test';
+import tabBarCollapseTests from './TabBarCollapse.test';
 
 export default function testsuite() {
   cookieMergerTests();
@@ -12,4 +13,5 @@ export default function testsuite() {
   generationGuardTests();
   skinConfigTests();
   articleMapperTests();
+  tabBarCollapseTests();
 }

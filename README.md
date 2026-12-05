@@ -52,6 +52,7 @@ entry/src/main/ets/
 │   ├── CircleIconButton   # 玻璃圆形图标按钮（各二级页顶栏共用）
 │   ├── AuthTextInput      # 登录/注册表单输入框
 │   ├── PowerWebView       # Web 容器：进度条/自绘滚动条/错误重试/安全加固
+│   ├── GlassTabBar        # 液态玻璃悬浮底栏（iOS 26 风：磨砂+透镜滑块+弹簧果冻+滚动收缩）
 │   ├── SkinPickerCard     # 节日皮肤选择器卡片（从 Mine.ets 抽离，含色板预览/注册表）
 │   └── ScrollBarIndicatorView
 ├── viewmodel/             # @Observed VM：分页游标、竞态守卫、IDataSource
@@ -124,6 +125,7 @@ tools/
 - `GenerationGuard.test`：refresh/loadMore 交错的代际丢弃不变量
 - `SkinConfig.test`：皮肤 id 校验回落、配置解析防御、覆盖段选取、调色板叠加与状态栏跟随
 - `ArticleMapper.test`：文章 DTO→UI 模型转换（author 兜底链、chapter 拼接）
+- `TabBarCollapse.test`：收缩总线（派生阈值/边缘触发/退订/复位，纯逻辑）
 
 运行方式：DevEco Studio 中右键 `entry/src/test` → `Run Tests`。
 VM 交互级与 UI 流程测试需仪器化执行（`entry/src/ohosTest/`），当前预留未编写。
@@ -182,3 +184,6 @@ play_tabs 页签配置完整、已删模块死引用。已接入 GitHub Actions�
 - WebView 仅做 scheme 级收口（域名级白名单会断外链文章正文，按需评估）；
 - 节日皮肤的装饰动画层（灯笼/飘雪/蝙蝠等粒子装饰）未同步：Web 端依托 CSS 动画体系，
   ArkTS 端以真实配色选择器 + 全站调色板切换落地核心功能，装饰层后续按需评估。
+- 液态玻璃为 ArkUI 近似实现：磨砂/渐变/高光/投影模拟透镜质感，
+  非逐像素折射渲染；"随底层内容取色/调色"以主题调色板静态近似；
+  弹簧曲线依赖 ArkUI curves.springMotion（行为与 iOS UIKit 弹簧不完全一致）。
