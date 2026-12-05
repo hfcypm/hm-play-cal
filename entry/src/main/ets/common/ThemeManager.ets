@@ -13,6 +13,7 @@ import {
   skinOverrideFor
 } from './SkinConfig';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from './AppStorageKeys';
 const TAG: string = 'ThemeManager';
 
 /** 主题模式：0 跟随系统 / 1 普通模式 / 2 夜间模式（持久化 'theme_mode'） */
@@ -243,12 +244,29 @@ export class ThemeManager {
   //发布计数：每次主题/皮肤变更递增，组件订阅 'paletteEpoch' 作为渲染依赖锚点
   private static epoch: number = 0;
 
-  /** 启动初始化：装载调色板/皮肤配置 + 读回持久化模式与皮肤，计算并发布 isDark 与 epoch（Prefs.init 之后再调） */
-  static async init(context: common.Context): Promise<void> {
-    //同步装载：调色板进内存后才进 UI 渲染，失败回落内置默认值
+  /** 同步装载 internals：调色板 + 皮肤配置（initSync / init 共用，全部带失败回落，禁止外抛） */
+  private static loadConfigs(context: common.Context): void {
+    //调色板进内存后才进 UI 渲染，失败回落内置默认值
     ThemePalette.loadFromRawfile(context);
     //节日皮肤配置装载：文件缺失/损坏 → 空表（所有皮肤退化原版，不崩溃）
     ThemeManager.skinMap = parseSkinConfig(ThemeManager.readRawFileText(context, SKIN_RAWFILE));
+  }
+
+  /**
+   * 同步预装载（EntryAbility.onCreate 最前调用，防首帧闪屏）：
+   * onCreate 先于 onWindowStageCreate 完成；先把 rawfile 调色板装进内存并按"原版"应用发布一次——
+   * 首帧 UI 直接拿到 rawfile 覆盖过的基础调色板，而非内置浅色兜底。
+   * 此时皮肤 id 尚未从 Preferences 读出，天然按原版渲染；异步 init 读回模式/皮肤后重算发布（幂等）
+   */
+  static initSync(context: common.Context): void {
+    ThemeManager.loadConfigs(context);
+    ThemeManager.applySkin();
+    ThemeManager.publish();
+  }
+
+  /** 启动初始化：装载调色板/皮肤配置 + 读回持久化模式与皮肤，计算并发布 isDark 与 epoch（Prefs.init 之后再调；可在 initSync 之后重复调用） */
+  static async init(context: common.Context): Promise<void> {
+    ThemeManager.loadConfigs(context);
     const stored: string = await Prefs.getString(THEME_MODE_KEY, `${THEME_MODE_SYSTEM}`);
     const parsed: number = Number(stored);
     if (parsed === THEME_MODE_LIGHT || parsed === THEME_MODE_DARK || parsed === THEME_MODE_SYSTEM) {
@@ -332,10 +350,10 @@ export class ThemeManager {
       : ThemeManager.mode === THEME_MODE_LIGHT ? false : ThemeManager.systemDark;
     if (dark !== ThemeManager.isDark) {
       ThemeManager.isDark = dark;
-      AppStorage.setOrCreate('themeIsDark', dark);
+      AppStorage.setOrCreate(KEY_THEME_IS_DARK, dark);
     }
     //发布计数递增：切皮肤不改变深浅时 themeIsDark 不动，组件凭 'paletteEpoch' 变化保证重着色
     ThemeManager.epoch += 1;
-    AppStorage.setOrCreate('paletteEpoch', ThemeManager.epoch);
+    AppStorage.setOrCreate(KEY_PALETTE_EPOCH, ThemeManager.epoch);
   }
 }

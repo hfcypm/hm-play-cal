@@ -1,6 +1,7 @@
 import { Article } from '../data/Article';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 文章卡片：标题/章节/作者-时间行（首页与体系详情列表共用）
  * 玻璃卡三件套：半透明底 + 发丝描边 + 悬浮投影（全 app 卡片语言）
@@ -10,10 +11,10 @@ import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 export struct ArticleCard {
   @ObjectLink article: Article;
   //主题订阅：卡片配色/文字色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     Column({ space: 6 }) {

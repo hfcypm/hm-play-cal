@@ -3,6 +3,7 @@ import userModelTests from './UserModel.test';
 import pagedBufferTests from './PagedBuffer.test';
 import generationGuardTests from './GenerationGuard.test';
 import skinConfigTests from './SkinConfig.test';
+import articleMapperTests from './ArticleMapper.test';
 
 export default function testsuite() {
   cookieMergerTests();
@@ -10,4 +11,5 @@ export default function testsuite() {
   pagedBufferTests();
   generationGuardTests();
   skinConfigTests();
+  articleMapperTests();
 }

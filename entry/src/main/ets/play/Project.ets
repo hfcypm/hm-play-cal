@@ -7,6 +7,7 @@ import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
   from '../components/ListStateViews';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 项目页：上方分类 tabs + 对应分类项目列表
  * Project：页面壳——持有 VM、生命周期触发，转发导航栈
@@ -21,10 +22,10 @@ export struct Project {
   //导航栈由 PlayHM 传入：卡片点击 push 详情页
   navPathStack: NavPathStack = new NavPathStack();
   //主题订阅：页面渐变随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   aboutToAppear(): void {
     this.vm.loadTabs();
@@ -63,10 +64,10 @@ struct ProjectTabBar {
   //tab 条滚动控制器：驱动选中项滚到中央
   scroller: Scroller = new Scroller();
   //主题订阅：胶囊配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     List({ space: 8, scroller: this.scroller }) {
@@ -198,10 +199,10 @@ struct ProjectContentView {
 struct ProjectItemView {
   @ObjectLink item: ProjectItem;
   //主题订阅：卡片配色/文字色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     Row({ space: 10 }) {

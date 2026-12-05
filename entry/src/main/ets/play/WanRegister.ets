@@ -5,6 +5,7 @@ import { CircleIconButton } from '../components/CircleIconButton';
 import { AuthTextInput } from '../components/AuthTextInput';
 import { BusinessError } from '@kit.BasicServicesKit';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 注册页（NavDestination，router_map 注册为 WanRegister）：
  * - 布局同登录页：顶栏返回（公共组件）+ 玻璃卡片表单（AuthTextInput 公共组件）
@@ -24,10 +25,10 @@ struct WanRegister {
   @State password: string = '';
   @State repassword: string = '';
   @State submitting: boolean = false;
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
   navPathStack: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {

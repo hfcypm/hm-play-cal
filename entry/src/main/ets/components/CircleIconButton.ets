@@ -1,5 +1,6 @@
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 
+import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
  * 玻璃圆形图标按钮：二级页顶栏返回/更多等圆形热区
  * 统一玻璃壳（半透明底 + 发丝描边）+ 图标主题染色，替换登录/注册/体系详情/Web详情四处手写副本
@@ -12,10 +13,10 @@ export struct CircleIconButton {
   onCircleClick: () => void = () => {
   };
   //主题订阅：壳体/图标配色随深浅色切换
-  @StorageProp('themeIsDark') isDark: boolean = false;
+  @StorageProp(KEY_THEME_IS_DARK) isDark: boolean = false;
   //主题/皮肤发布计数：ThemeManager 每次切换递增；pal() 读取作渲染依赖锚点，
   //保证切皮肤（深浅不变）时本组件也即时重着色
-  @StorageProp('paletteEpoch') paletteEpoch: number = 0;
+  @StorageProp(KEY_PALETTE_EPOCH) paletteEpoch: number = 0;
 
   build() {
     Stack() {
