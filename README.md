@@ -40,7 +40,7 @@
 
 ```
 entry/src/main/ets/
-├── entryability/          # UIAbility 入口：启动初始化链（Prefs → Theme → UserManager）
+├── entryability/          # UIAbility 入口：onCreate 先同步预装载调色板（防首帧闪屏），再走 Prefs → Theme → UserManager 链
 ├── pages/
 │   └── PlayHM.ets         # 唯一 @Entry 页面：Navigation + Tabs + 悬浮胶囊底栏
 ├── play/                  # 各 tab 页面与 NavDestination 二级页
@@ -78,7 +78,7 @@ entry/src/main/ets/
     ├── NoopInterceptor    # 日志关闭时的拦截器占位（保持链结构一致）
     └── StatusBarUtil
 tools/
-└── repo_check.py          # 仓库一致性自检（8 项，无需 SDK，CI 直接可跑）
+└── repo_check.py          # 仓库一致性自检（9 项，无需 SDK，CI 直接可跑）
 ```
 
 ### 关键机制
@@ -123,6 +123,7 @@ tools/
 - `PagedBuffer.test`：分页缓冲器跨页补拉、到底封口、空页防御、reset
 - `GenerationGuard.test`：refresh/loadMore 交错的代际丢弃不变量
 - `SkinConfig.test`：皮肤 id 校验回落、配置解析防御、覆盖段选取、调色板叠加与状态栏跟随
+- `ArticleMapper.test`：文章 DTO→UI 模型转换（author 兜底链、chapter 拼接）
 
 运行方式：DevEco Studio 中右键 `entry/src/test` → `Run Tests`。
 VM 交互级与 UI 流程测试需仪器化执行（`entry/src/ohosTest/`），当前预留未编写。

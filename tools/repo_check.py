@@ -44,7 +44,7 @@ def strip_json_comments(text):
 
 
 # ---------- 1. 字符串资源对齐 ----------
-print('[1/8] 字符串资源 base ↔ en_US 对齐')
+print('[1/9] 字符串资源 base ↔ en_US 对齐')
 
 
 def string_keys(path):
@@ -64,7 +64,7 @@ if not missing_en and not extra_en:
     ok(f'base/en_US 各 {len(base_keys)} 键对齐')
 
 # ---------- 2. 路由名 ↔ Routes.ets ----------
-print('[2/8] router_map.json ↔ Routes.ets 对应')
+print('[2/9] router_map.json ↔ Routes.ets 对应')
 router_map = json.loads(strip_json_comments(
     read(os.path.join(RES, 'base', 'profile', 'router_map.json'))))
 route_names = {e['name'] for e in router_map['routerMap']}
@@ -76,7 +76,7 @@ else:
     ok(f'{len(route_names)} 条路由双向一致')
 
 # ---------- 3. 相对 import 可解析 ----------
-print('[3/8] .ets 相对 import 解析')
+print('[3/9] .ets 相对 import 解析')
 bad_imports = []
 for dirpath, _, files in os.walk(ETS_ROOT):
     for f in files:
@@ -102,7 +102,7 @@ else:
     ok('全部相对 import 可解析')
 
 # ---------- 4. play_tabs.json ↔ PlayHM 分发 ↔ 注册表 ----------
-print('[4/8] play_tabs.json 页签完整性')
+print('[4/9] play_tabs.json 页签完整性')
 tabs = json.loads(read(os.path.join(RES, 'rawfile', 'play_tabs.json')))['tabs']
 playhm = read(os.path.join(MAIN_ETS, 'pages', 'PlayHM.ets'))
 tabconfig = read(os.path.join(MAIN_ETS, 'common', 'PlayTabConfig.ets'))
@@ -118,7 +118,7 @@ if not failures:
     ok(f'{len(tabs)} 个页签配置完整')
 
 # ---------- 5. 已删模块残留引用 ----------
-print('[5/8] 已删模块残留引用')
+print('[5/9] 已删模块残留引用')
 dead_patterns = [
     (r"from\s+'[^']*play/Official'", 'Official 页已移除'),
     (r"from\s+'[^']*play/NetTest'", 'NetTest 已移除'),
@@ -141,7 +141,7 @@ if not found_dead:
     ok('无残留引用')
 
 # ---------- 6. 节日皮肤三件套交叉校验 ----------
-print('[6/8] 节日皮肤三件套交叉校验（SKIN_IDS ↔ 调色板 JSON ↔ 选择器注册表 ↔ 双语文案）')
+print('[6/9] 节日皮肤三件套交叉校验（SKIN_IDS ↔ 调色板 JSON ↔ 选择器注册表 ↔ 双语文案）')
 before_6 = len(failures)
 skin_cfg = read(os.path.join(MAIN_ETS, 'common', 'SkinConfig.ets'))
 m = re.search(r'SKIN_IDS[^=]*=\s*\[([^\]]*)\]', skin_cfg)
@@ -187,7 +187,7 @@ if len(failures) == before_6:
     ok(f'{len(skin_ids)} 套皮肤三件套一致（调色板 {len(palettes)} 套 × light/dark 16 字段齐全，双语文案齐备）')
 
 # ---------- 7. AppStorage 键白名单 ----------
-print('[7/8] AppStorage 键白名单')
+print('[7/9] AppStorage 键白名单')
 known_keys = {'themeIsDark', 'paletteEpoch', 'wanLogged', 'wanUser'}
 keys_src = read(os.path.join(MAIN_ETS, 'common', 'AppStorageKeys.ets'))
 consts = dict(re.findall(r"export const (\w+): string = '([^']+)';", keys_src))
@@ -223,7 +223,7 @@ if not bad_refs and not unknown:
     ok(f'AppStorage 键全部收口（总线键 {sorted(known_keys)}）')
 
 # ---------- 8. paletteEpoch 锚点守恒 ----------
-print('[8/8] paletteEpoch 发布计数锚点守恒')
+print('[8/9] paletteEpoch 发布计数锚点守恒')
 total_members = total_anchors = 0
 mismatch = []
 for dirpath, _, files in os.walk(ETS_ROOT):
@@ -242,6 +242,36 @@ for mm in mismatch:
     fail(mm)
 if not mismatch:
     ok(f'{total_members} 处订阅配 {total_anchors} 处 pal() 锚点（切皮肤深浅不变时全站重着色的保障）')
+
+# ---------- 9. 资源引用完整性 ----------
+print('[9/9] 资源引用完整性（app.string → string.json / app.media → base/media）')
+before_9 = len(failures)
+media_stems = set()
+media_dir = os.path.join(RES, 'base', 'media')
+for fname in os.listdir(media_dir):
+    media_stems.add(os.path.splitext(fname)[0])
+missing_refs = []
+for dirpath, _, files in os.walk(ETS_ROOT):
+    for f in files:
+        if not f.endswith('.ets'):
+            continue
+        p = os.path.join(dirpath, f)
+        src = read(p)
+        for m9 in re.finditer(r"\$r\('([^']+)'\)", src):
+            ref = m9.group(1)
+            if ref.startswith('app.string.'):
+                name = ref[len('app.string.'):]
+                if name not in base_keys:
+                    missing_refs.append(f'{os.path.relpath(p, ROOT)}: $r 引用了未定义的 app.string.{name}')
+            elif ref.startswith('app.media.'):
+                name = ref[len('app.media.'):]
+                if name not in media_stems:
+                    missing_refs.append(f'{os.path.relpath(p, ROOT)}: $r 引用了不存在的 app.media.{name}（base/media 无同名文件）')
+            # sys.* 为系统资源，跳过校验
+for r in missing_refs:
+    fail(r)
+if len(failures) == before_9:
+    ok('app.string/app.media 引用全部可解析（sys.* 系统资源除外）')
 
 # ---------- 汇总 ----------
 print()
