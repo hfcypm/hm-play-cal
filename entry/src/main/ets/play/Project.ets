@@ -3,6 +3,7 @@ import { ProjectItem } from '../data/project/ProjectItem';
 import { ProjectViewModel } from '../viewmodel/ProjectViewModel';
 import { WebDetailParam } from './WebDetail';
 import { Routes } from '../common/Routes';
+import { tabBarCollapse, TabBarCollapse } from '../common/TabBarCollapse';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
   from '../components/ListStateViews';
@@ -171,6 +172,10 @@ struct ProjectContentView {
             .edgeEffect(EdgeEffect.None)
             .onReachEnd(() => {
               this.vm.loadMore();
+            })
+            //首条滑出视口即收缩底栏，回到顶部展开
+            .onScrollIndex((start: number) => {
+              tabBarCollapse.report(start > 0 ? TabBarCollapse.COLLAPSE_OFFSET + 1 : 0);
             });
           }
         }

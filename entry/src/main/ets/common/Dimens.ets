@@ -17,6 +17,10 @@ export class Dimens {
     Dimens.BOTTOM_BAR_HEIGHT + Dimens.BOTTOM_BAR_MARGIN_BOTTOM;
   /** 内容与底栏之间的视觉间距（Mine 页退出按钮距底 = 总高 + 此间距） */
   static readonly BOTTOM_BAR_TOP_GAP: number = 12;
+  /** 悬浮胶囊底栏·收缩态：内容高度（上划时压缩，隐藏文字、滑块等比变矮） */
+  static readonly COLLAPSED_BAR_HEIGHT: number = 46;
+  /** 悬浮胶囊底栏·收缩态：内边距（滑块高 = 46 - 2×4 = 38） */
+  static readonly COLLAPSED_BAR_PADDING: number = 4;
   /** 列表 footer 三态槽位固定高度（加载/到底/空置原位切换，不产生插入位移） */
   static readonly LIST_FOOTER_HEIGHT: number = 48;
 }

@@ -9,6 +9,7 @@ import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { ListLoadingView, ListErrorView, ListLoadFooter, ListBottomSpacer }
   from '../components/ListStateViews';
 import { ArticleCard } from '../components/ArticleCard';
+import { tabBarCollapse, TabBarCollapse } from '../common/TabBarCollapse';
 
 import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
@@ -104,9 +105,10 @@ struct HomeView {
             .onReachEnd(() => {
               this.vm.loadMore();
             })
-            //banner 在 index 0：first > 0 即 banner 完全滑出
+            //banner 在 index 0：first > 0 即 banner 完全滑出；同时驱动底栏收缩/展开
             .onScrollIndex((start: number) => {
               this.bannerVisible = start === 0;
+              tabBarCollapse.report(start === 0 ? 0 : TabBarCollapse.COLLAPSE_OFFSET + 1);
             });
           }
         }

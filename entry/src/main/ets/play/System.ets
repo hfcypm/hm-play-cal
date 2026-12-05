@@ -5,6 +5,7 @@ import { Routes } from '../common/Routes';
 import { ThemeManager, ThemePalette } from '../common/ThemeManager';
 import { ListLoadingView, ListErrorView } from '../components/ListStateViews';
 import { Dimens } from '../common/Dimens';
+import { tabBarCollapse, TabBarCollapse } from '../common/TabBarCollapse';
 
 import { KEY_PALETTE_EPOCH, KEY_THEME_IS_DARK } from '../common/AppStorageKeys';
 /**
@@ -112,7 +113,11 @@ struct TreeGridView {
             //Grid 自身回弹关掉，下拉手势让位给 Refresh
             .edgeEffect(EdgeEffect.None)
             //左右统一 15 收边（容器 padding，勿在卡上加 margin 叠加溢出）
-            .padding({ left: 15, right: 15 });
+            .padding({ left: 15, right: 15 })
+            //首行滑出视口即收缩底栏，回到顶部展开
+            .onScrollIndex((first: number) => {
+              tabBarCollapse.report(first > 0 ? TabBarCollapse.COLLAPSE_OFFSET + 1 : 0);
+            });
           }
         }
         .onRefreshing(() => {
